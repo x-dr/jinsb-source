@@ -27,7 +27,7 @@ let primary=10,secondary=9,primaryBars=4,secondaryBars=4,hasWifi=false,wifiBars=
 let cellularMissing=false, lowPower=false, barFg=null;
 const line=(getType,getBars)=>({type:getType,displayValue:getBars,isEnabled:()=>getType()!==-1});
 let batteryState=0, percent=57, chargeText, percentHidden, foreground, ringTint;
-let saverProbes=0, tintWrites=0, posCalls=0;
+let saverProbes=0, tintWrites=0, posCalls=0, convertCalls=0;
 const data={
   mainBatteryEntry:()=>({state:()=>batteryState,saverModeActive:()=>false,respondsToSelector_:s=>s==='saverModeActive'}),
   cellularEntry:()=>cellularMissing?null:line(()=>primary,()=>primaryBars),
@@ -38,7 +38,7 @@ const barWin={hidden:false,alphaVal:1,isHidden(){return this.hidden},alpha(){ret
 const view=(name,x,w)=>({
   toString:()=>'<STUIStatusBar'+name+'View: 0x00>',window:()=>barWin,
   isEqual_(v){return v===this},isHidden(){return !!this.hidden},setHidden_(h){this.hidden=h},
-  convertRect_toView_:()=>[x,24,w,16],bounds:()=>[0,0,w,16]
+  convertRect_toView_:()=>{convertCalls++;return [x,24,w,16]},bounds:()=>[0,0,w,16]
 });
 const battery={...view('Battery',350,26),chargePercent:()=>percent/100,isDescendantOfView_:()=>true,
   respondsToSelector_:s=>{if(s==='saverModeActive')saverProbes++;return s==='saverModeActive'},saverModeActive:()=>lowPower};
@@ -195,7 +195,25 @@ primary=8; assert.equal(ctx.probeChanged(item),true); fastTick(); assert.equal(i
 clockColor={id:'light',isEqual_(o){return o?.id===this.id}};
 assert.equal(ctx.probeChanged(item),true); fastTick(); assert.equal(item.tint.id,'light');
 assert.equal(saverProbes,1);
-console.log('1s fast probe, hidden-window skip, cached selector check, and zero redundant tint/position updates verified.');
+// Ultra-fast Wi-Fi incremental path (AutoLayout pinned) skips all convertRect_toView_ & position() calls,
+// and 25 steady 1s ticks (crossing two 10s maintenance boundaries) cause 0 geometry/position spikes.
+hasWifi=true;check('Wi-Fi');
+item.pin={anchor:true};
+const convBefore=convertCalls, posBefore=posCalls;
+for (let i=0;i<25;i++) fastTick();
+assert.equal(convertCalls,convBefore);
+assert.equal(posCalls,posBefore);
+percent=66;secondaryBars=3;batteryState=1;clockColor={id:'dark',isEqual_(o){return o?.id===this.id}};
+fastTick();
+assert.equal(item.pct,66);assert.equal(item.cell2,3);assert.equal(item.charging,true);assert.equal(item.tint.id,'dark');
+assert.equal(convertCalls,convBefore);
+assert.equal(posCalls,posBefore);
+// If UIKit unhides the native battery, the 10s maintenance check immediately re-hides it via full path.
+battery.hidden=false;
+for (let i=0;i<10;i++) fastTick();
+assert.equal(battery.hidden,true);
+item.pin=null;hasWifi=false;batteryState=0;percent=57;secondaryBars=2;check('LTE');
+console.log('1s fast probe, Wi-Fi incremental fast path, zero-spike 10s maintenance, and hidden-window skip verified.');
 
 // Three-mode island avoidance (紧跟灵动岛 / 右侧居中 / 靠右对齐) and widened offsetX (-60..+60).
 let guidesAdded=0, guidesRemoved=0;

@@ -118,12 +118,18 @@ line.fg=color(0);line.bg=color(0);
 toggle(true);check(phone,0);
 assert.equal(line.opaque,false);assert.equal(line.clears,true);
 assert.equal(line.redraws,1);
-assert.match(logs.at(-1),/1\.3\.1: 网速行=1 隐藏=0 经典配色=黑字浅底/);
+assert.match(logs.at(-1),/1\.3\.2: 网速行=1 隐藏=0 经典配色=黑字浅底/);
 for (const tone of [1,0,1,0]) {
   line.fg=color(tone);tick();check(phone,tone);
 }
 line.bg=color(0);tick();check(phone,0); // Wrong background, foreground unchanged.
 line.bg=null;tick();check(phone,0);
+// Same-length speed updates skip redundant setNeedsDisplay() while preserving styling.
+line.speed='↑ 1.0 KB/s  ↓ 2.0 KB/s';tick();
+const sameLenRedraws=line.redraws;
+line.speed='↑ 3.5 KB/s  ↓ 4.2 KB/s';tick();
+line.speed='↑ 8.9 KB/s  ↓ 9.1 KB/s';tick();
+assert.equal(line.redraws,sameLenRedraws);
 const originalWrites=line.writes;
 const samples=['↑ 0 B/s  ↓ 0 B/s','↑ 30 B/s  ↓ 2.0 KB/s','↑ 7.92 MB/s  ↓ 104.38 MB/s'];
 const scanStart=scans, traitStart=line.traitReads;
@@ -137,8 +143,8 @@ for (let i=0;i<90;i++) {
   assert.equal(line.speed,samples[i%3]);
   check(phone,0);
 }
-// Adaptive 60s backoff: 180s steady single-line ticks trigger <=4 scans and 0 traitCollection reads.
-assert.ok(scans-scanStart<=4,'expected single-line backoff scans <=4, got '+(scans-scanStart));
+// Adaptive 5-minute backoff: 180s steady single-line ticks trigger <=2 scans and 0 traitCollection reads.
+assert.ok(scans-scanStart<=2,'expected single-line 5-min backoff scans <=2, got '+(scans-scanStart));
 assert.equal(line.traitReads,traitStart);
 assert.equal(line.writes,originalWrites);
 assert.equal(lookups.length,0);
@@ -219,6 +225,6 @@ assert.equal(twin.label.hidden,true);
 assert.equal(host.label.hidden,false);check(host,1);
 toggle(false);restored(host);assert.equal(twin.label.hidden,false);
 assert.ok(!logs.some(s=>/13:|B\/s|Error|81%/.test(s)));
-assert.equal(pkg.version,'1.3.1');
+assert.equal(pkg.version,'1.3.2');
 assert.deepEqual(lookups,[]);
 console.log('NetHUD: separate scenes, non-overlapping, hidden, invalid and duplicate references left untouched. No rate, time or battery content in logs.');

@@ -59,8 +59,10 @@ function valid(t, deep) {
     const text=String(label.text() || '').trim();
     if (!linePattern.test(text)) return false;
     t.textChanged=text!==t.previous;
+    t.lenChanged=t.prevLen!==undefined && text.length!==t.prevLen;
     if (t.previous && t.textChanged) t.changes++;
     t.previous=text;
+    t.prevLen=text.length;
     return true;
   } catch (_) { return false; }
 }
@@ -98,7 +100,7 @@ function selectLine() {
     findLines();
     scanned=true;
     // A previous instance may already be visible before NetHUD finishes startup.
-    // Once a single line stays stable across consecutive checks, back off to 60s.
+    // Once a single line stays stable across consecutive checks, back off to 5 minutes.
     if (!target) {
       stableScans=0;
       scanIn=2;
@@ -107,7 +109,7 @@ function selectLine() {
       scanIn=11;
     } else {
       stableScans=Math.min(stableScans+1,2);
-      scanIn=stableScans>=2 ? 59 : 11;
+      scanIn=stableScans>=2 ? 299 : 11;
     }
   }
   lines=lines.filter(t=>{
@@ -224,12 +226,12 @@ function apply(t) {
   // when the native foreground hasn't changed.
   const repaint=!same(label.backgroundColor(),t.backdrop);
   if (repaint) label.setBackgroundColor_(t.backdrop);
-  if (restyle || repaint || t.textChanged) redraw(label);
+  if (restyle || repaint || t.lenChanged) redraw(label);
   const state='网速行='+lines.length+' 隐藏='+lines.filter(v=>v.hidden).length+
     ' 经典配色='+(t.applied===white ? '白字深底' : '黑字浅底');
   if (state!==report) {
     report=state;
-    log('NetHUD Contrast 1.3.1: '+state);
+    log('NetHUD Contrast 1.3.2: '+state);
   }
 }
 function tick() {
@@ -239,7 +241,7 @@ function tick() {
     if (!selectLine()) {
       restore();
       if (++misses===3) log('NetHUD Contrast: 未找到顶部单行网速，请检查内置 NetHUD 是否已运行');
-      wait=misses<3 ? 0 : 14;
+      wait=misses<3 ? 0 : misses<6 ? 14 : 59;
       return;
     }
     misses=0;

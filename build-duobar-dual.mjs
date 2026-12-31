@@ -25,8 +25,8 @@ function edit(before,after){
   if(js.split(before).length!==2) throw Error('匹配失败 '+before);
   js=js.replace(before,()=>after);
 }
-const version='1.2.2';
-const nethudVersion='1.3.1';
+const version='1.2.3';
+const nethudVersion='1.3.2';
 
 // 5. 百分比、闪电、网络图标各占固定区域。构建时生成 3 倍图的 16 级透明度，
 // 避免插拔电源时触发 UILabel 重新缩放，也不依赖系统字体里闪电字符的基线。
@@ -356,6 +356,10 @@ function mobileLabel(nativeText,type,cell,as4G) {
 function statusTint(bar,signals,item) {
   const barColor=optional(bar,'foregroundColor');
   if (barColor) return barColor;
+  if (item?.clock && item.clock.window() && !item.clock.isHidden()) {
+    const color=optional(item.clock,'textColor');
+    if (color) return color;
+  }
   for (const {v,kind} of signals) {
     if (kind!=='type' || v.isHidden()) continue;
     if (!/[0-9][:：.][0-9]{2}/.test(String(optional(v,'text')||''))) continue;
@@ -505,12 +509,53 @@ edit(`      const half=width*factor/2;
 edit('  const x=Math.min(limit-width*factor/2,(fixedX?bw-72:(left+right)/2)+offsetX);',
      "  const baseX=fixedX ? bw-72 : alignMode==='靠右对齐' ? bw-restRight-width*factor/2 : (left+right)/2;\n  const x=Math.min(limit-width*factor/2,baseX+offsetX);");
 
-// 5. 更新逻辑：单次读取状态、跳过隐藏窗口、跳过未变色彩/布局、whenGone 去重、局部 didMoveToWindow 刷新与 1s 轻探针。
+// 5. 更新逻辑：超轻量增量路径（已挂载+AutoLayout+Wi-Fi 跳过几何与信号遍历）、复用探针状态、零毛刺 10s 维护、局部动画刷新。
 edit('  if (item.ui) item.ui.panel.removeFromSuperview();\n  item.attached=false;',
-     '  if (item.ui) item.ui.panel.removeFromSuperview();\n  item.attached=false; item.posKey=null;');
+     '  if (item.ui) item.ui.panel.removeFromSuperview();\n  item.attached=false; item.posKey=null; item._st=null; item.forceLayout=false;');
+
+edit('function update(item) {',`function applyVisuals(item,pct,displayWifi,cell,cell2,charging,lowPower,type,radio,tint) {
+  const {images,label,network,wireless}=item.ui;
+  const inkKey=[pct,cell,cell2,charging?1:0,showPercent?1:0,cell2>=0?dots.key:''].join(':');
+  const chargeKey=String(pct);
+  const wifiKey=displayWifi>=0 ? displayWifi+':'+(showPercent?1:0) : '';
+  const key=[inkKey,wifiKey,radio,lowPower?1:0].join('|');
+  if (item.key!==key || !item.attached) {
+    if (item.inkKey!==inkKey || !item.attached) {
+      images[0].setImage_(lruGet(inkImgCache,inkKey,16,()=>image(inkPng(pct,cell,showPercent,cell2,charging,dots))));
+      item.inkKey=inkKey;
+    }
+    if (item.chargeKey!==chargeKey || !item.attached) {
+      images[1].setImage_(lruGet(chargeImgCache,chargeKey,8,()=>image(chargePng(pct))));
+      item.chargeKey=chargeKey;
+    }
+    const wifiImg=wifiKey ? lruGet(wifiImgCache,wifiKey,8,()=>image(wirelessPng(displayWifi,showPercent))) : null;
+    const colors=cls('UIColor');
+    images[1].setTintColor_(lowPower ? colors.systemYellowColor() : pct<=20 && !charging ? colors.systemRedColor() : colors.systemGreenColor());
+    label.setText_(String(pct)+'%');
+    label.setHidden_(!showPercent);
+    network.setCenter_([showPercent?networkX:width/2,textY]);
+    switchGlyph(item,radio,wifiImg);
+    item.key=key;
+  }
+  if (!item.attached || !sameObj(tint,item.tint)) {
+    images[0].setTintColor_(tint);
+    label.setTextColor_(tint);
+    network.setTextColor_(tint);
+    wireless.setTintColor_(tint);
+  }
+  item.wifi=displayWifi; item.cell=cell; item.cell2=cell2;
+  item.pct=pct; item.charging=charging; item.lowPower=lowPower;
+  item.type=type; item.tint=tint;
+  const status=(radio || 'Wi-Fi')+' rows='+(cell2>=0?2:1);
+  if (item.status!==status) {
+    log(\`DuoBar: \${build} wifi=\${displayWifi} cell=\${cell} cell2=\${cell2} display=\${status}\`);
+    item.status=status;
+  }
+}
+function update(item) {`);
 
 edit('  // Keep the replacement mounted while UIKit temporarily hides the whole bar.\n  if (bar.isHidden()) return;',
-     '  // Keep the replacement mounted while UIKit temporarily hides the bar or its window.\n  if (bar.isHidden() || winHidden(bar.window())) return;');
+     '  // Keep the replacement mounted while UIKit temporarily hides the bar or its window.\n  if (bar.isHidden() || winHidden(bar.window())) { item._st=null; return; }');
 
 edit(`  const wifiEntry=optional(data,'wifiEntry');
   const wifi=wifiEntry?signal(wifiEntry,3):-1, cell=signal(data.cellularEntry(),4);
@@ -518,17 +563,28 @@ edit(`  const wifiEntry=optional(data,'wifiEntry');
   requireValue(Number.isFinite(level) && level>=0 && level<=1,'invalid battery');
   const pct=Math.round(level*100);
   const state=optional(optional(data,'mainBatteryEntry'),'state');
-  const charging=state===1 || state===2;`,
-`  const st=readStatus(data,battery,item);
+  const charging=state===1 || state===2;
+  const [, ,bw,bh]=bar.bounds();`,
+`  const st=item._st || readStatus(data,battery,item);
+  item._st=null;
   const {wifi,cell,cell2,type,charging,lowPower}=st;
   if (wifi<0 && cell<0 && !st.hasCellEntry) throw Error('missing cellular data');
   requireValue(Number.isFinite(st.level) && st.level>=0 && st.level<=1,'invalid battery');
-  const pct=st.pct;`);
+  const pct=st.pct;
+  const mode=[wifi>=0,cell>=0,cell>0,cell2>=0,type??''].join(':');
+  const [, ,bw,bh]=bar.bounds();
+  if (item.attached && item.pin && !item.forceLayout && wifi>=0 &&
+      mode===item.mode && bw===item.bw && bh===item.bh &&
+      battery.isHidden() && item.ui?.panel.isDescendantOfView_(bar)) {
+    const tint=statusTint(bar,item.signals,item);
+    applyVisuals(item,pct,wifi,cell,cell2,charging,lowPower,type,'',tint);
+    item.error=null;
+    return;
+  }`);
 
 edit(`  const mode=[wifi>=0,cell>=0].join(':');
   if (mode!==item.mode || item.signals.some(s=>!s.v.window())) {`,
-`  const mode=[wifi>=0,cell>=0,cell>0,cell2>=0,type??''].join(':');
-  if (mode!==item.mode || item.signals.some(s=>!s.v.window())) {`);
+`  if (mode!==item.mode || item.signals.some(s=>!s.v.window())) {`);
 
 edit("let left=bx, leading=null, radio='';", "let left=bx, leading=null, radio='', badge='';");
 edit("if (kind==='type' && wifi>=0) continue;", "if ((kind==='type' || kind==='badge') && wifi>=0) continue;");
@@ -572,41 +628,14 @@ edit(`  if (!radio && wifi<0) radio=cell>0?'LTE':'—';
     if (item.radioInfo!==info) log('DuoBar radio: '+info);
     item.radioInfo=info;
   } else item.radioInfo=null;
-  const displayWifi=wifi;
-  const inkKey=[pct,cell,cell2,charging?1:0,showPercent?1:0,cell2>=0?dots.key:''].join(':');
-  const chargeKey=String(pct);
-  const wifiKey=displayWifi>=0 ? displayWifi+':'+(showPercent?1:0) : '';
-  const key=[inkKey,wifiKey,radio,lowPower?1:0].join('|');
-  if (item.key!==key || !item.attached) {
-    if (item.inkKey!==inkKey || !item.attached) {
-      images[0].setImage_(lruGet(inkImgCache,inkKey,16,()=>image(inkPng(pct,cell,showPercent,cell2,charging,dots))));
-      item.inkKey=inkKey;
-    }
-    if (item.chargeKey!==chargeKey || !item.attached) {
-      images[1].setImage_(lruGet(chargeImgCache,chargeKey,8,()=>image(chargePng(pct))));
-      item.chargeKey=chargeKey;
-    }
-    const wifiImg=wifiKey ? lruGet(wifiImgCache,wifiKey,8,()=>image(wirelessPng(displayWifi,showPercent))) : null;
-    const colors=cls('UIColor');
-    images[1].setTintColor_(lowPower ? colors.systemYellowColor() : pct<=20 && !charging ? colors.systemRedColor() : colors.systemGreenColor());
-    label.setText_(String(pct)+'%');
-    label.setHidden_(!showPercent);
-    network.setCenter_([showPercent?networkX:width/2,textY]);
-    switchGlyph(item,radio,wifiImg);
-    item.key=key;
-  }
-  if (!item.attached || !sameObj(tint,item.tint)) {
-    images[0].setTintColor_(tint);
-    label.setTextColor_(tint);
-    network.setTextColor_(tint);
-    wireless.setTintColor_(tint);
-  }
+  applyVisuals(item,pct,wifi,cell,cell2,charging,lowPower,type,radio,tint);
   if (!item.attached) requireValue(images.every(v=>v.image()),'indicator images missing');
   const posKey=[bw,bh,left,right,cy,size,alignMode,offsetX,fixedX?1:0,followIsland?1:0,islandGap].join(':');
-  if (!item.attached || item.posKey!==posKey) {
+  if (!item.attached || item.forceLayout || item.posKey!==posKey) {
     position(item,leading,left,right,cy,bw,bh);
     item.posKey=posKey;
-  }`);
+  }
+  item.bw=bw; item.bh=bh; item.forceLayout=false;`);
 
 edit(`  for (const v of targets) {
     if (!item.hidden.has(v)) {
@@ -631,15 +660,7 @@ edit(`  for (const v of targets) {
     item.hidden.add(v);
     if (!v.isHidden()) v.setHidden_(true);
   }
-  item.error=null;
-  item.wifi=wifi; item.cell=cell; item.cell2=cell2;
-  item.pct=pct; item.charging=charging; item.lowPower=lowPower;
-  item.type=type; item.tint=tint;
-  const status=(radio || 'Wi-Fi')+' rows='+(cell2>=0?2:1);
-  if (item.status!==status) {
-    log(\`DuoBar: \${build} wifi=\${wifi} cell=\${cell} cell2=\${cell2} display=\${status}\`);
-    item.status=status;
-  }`);
+  item.error=null;`);
 
 edit(`  for (const item of items) {
     if (!battery.isEqual_(item.battery)) continue;
@@ -681,11 +702,15 @@ edit(`    for (const v of batch) {
     }
     if (!changed.length) return;
     refresh(changed);
-    after(.25,()=>{
+    const unsettled=changed.filter(it=>items.includes(it) && (!it.attached || !it.pin));
+    if (unsettled.length) after(.25,()=>{
       if (!enabled || session!==generation) return;
-      const live=changed.filter(it=>items.includes(it));
+      const live=unsettled.filter(it=>items.includes(it) && (!it.attached || !it.pin));
       if (live.length) refresh(live);
     });`);
+
+edit("onPrefs(()=>{ if (enabled) { settings(); refresh(); } });",
+     "onPrefs(()=>{ if (enabled) { settings(); for (const it of items) it.forceLayout=true; refresh(); } });");
 
 edit('  items.forEach(restore);\n  items=[];\n  if (!on) return;',
      '  items.forEach(restore);\n  items=[];\n  if (!on) { clearCaches(); return; }');
@@ -754,7 +779,7 @@ every(.4,()=>{
   let lowPower=false;
   if (item.batSaver===undefined) item.batSaver=!battery.respondsToSelector_ || Boolean(battery.respondsToSelector_('saverModeActive'));
   if (item.batSaver) lowPower=Boolean(optional(battery,'saverModeActive'));
-  if (!lowPower && mainBat) {
+  else if (mainBat) {
     if (item.entSaver===undefined) item.entSaver=!mainBat.respondsToSelector_ || Boolean(mainBat.respondsToSelector_('saverModeActive'));
     if (item.entSaver) lowPower=Boolean(optional(mainBat,'saverModeActive'));
   }
@@ -762,34 +787,49 @@ every(.4,()=>{
 }
 function probeChanged(item) {
   const {bar,battery}=item;
+  if (bar.isHidden()) return false;
   const win=bar.window();
-  if (winHidden(win) || bar.isHidden() || !battery.window()) return false;
+  if (!win || !battery.window()) {
+    item.detached=true;
+    restore(item);
+    return false;
+  }
+  if (winHidden(win)) return false;
   const data=optional(bar,'currentData') || optional(bar,'currentAggregatedData');
   if (!data) return false;
   const st=readStatus(data,battery,item);
   if (st.wifi!==item.wifi || st.cell!==item.cell || st.cell2!==item.cell2 ||
-      st.pct!==item.pct || st.charging!==item.charging || st.lowPower!==item.lowPower || st.type!==item.type) return true;
+      st.pct!==item.pct || st.charging!==item.charging || st.lowPower!==item.lowPower || st.type!==item.type) {
+    item._st=st;
+    return true;
+  }
   const fg=optional(bar,'foregroundColor');
-  if (fg && !sameObj(fg,item.tint)) return true;
+  if (fg && !sameObj(fg,item.tint)) { item._st=st; return true; }
   if (!fg && item.clock && item.clock.window() && !item.clock.isHidden()) {
     const cc=optional(item.clock,'textColor');
-    if (cc && !sameObj(cc,item.tint)) return true;
+    if (cc && !sameObj(cc,item.tint)) { item._st=st; return true; }
   }
   return false;
 }
 let probe=0;
 every(1,()=>{
   if (!enabled) return;
-  // 1s lightweight probe on visible status bars only; full refresh every 10s.
-  // Never walk the full SpringBoard view tree periodically once the hook is active.
-  if (++probe%10) {
-    for (const item of items) {
-      if (!item.attached || item.pending) continue;
-      if (probeChanged(item)) refresh([item]);
+  const maintain=++probe%10===0;
+  let reaped=false;
+  for (const item of items) {
+    if (item.pending) continue;
+    if (!item.attached) {
+      if (maintain && !item.bar.isHidden() && !winHidden(item.bar.window())) refresh([item]);
+      continue;
     }
-    return;
+    if (probeChanged(item)) { refresh([item]); continue; }
+    if (item.detached) { reaped=true; continue; }
+    if (maintain && !item.bar.isHidden() && !winHidden(item.bar.window()) && !item.battery.isHidden()) {
+      refresh([item]);
+    }
   }
-  refresh();
+  if (reaped) items=items.filter(item=>!item.detached || item.hidden.size);
+  if (!maintain) return;
   ticks++;
   if (!items.length || (!watching && ticks%3===0)) {
     const count=items.length;
