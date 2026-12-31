@@ -1,6 +1,6 @@
 {
   "name": "jinsb-source",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "DuoBar 双卡胶囊与 NetHUD 网速对比度 jinsb 插件源",
   "engines": {

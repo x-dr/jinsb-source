@@ -182,13 +182,8 @@ clockColor={id:'light',isEqual_(o){return o?.id===this.id}};
 assert.equal(ctx.probeChanged(item),true); fastTick(); assert.equal(item.tint.id,'light');
 console.log('0.4s fast probe triggers immediate refresh on charging, lowPower, signal, type and tint.');
 
-// Right-aligned island avoidance (AutoLayout 3-constraint mode + group mode + widened offsetX).
-const posCtx=vm.createContext({
-  hook:()=>false,views:()=>[],pref:key=>extraPrefs[key],
-  onPrefs:noop,onSwitch:noop,every:noop,log:noop,
-  cls:()=>({systemRedColor:()=>RED,systemGreenColor:()=>GREEN,systemYellowColor:()=>YELLOW,labelColor:()=>LABEL})
-});
-vm.runInContext(pkg.script,posCtx);
+// Three-mode island avoidance (紧跟灵动岛 / 右侧居中 / 靠右对齐) and widened offsetX (-60..+60).
+let guidesAdded=0, guidesRemoved=0;
 function mkAnchor(name){
   const rule=(kind,target,c)=>({kind,target,constant:c,priority:1000,active:false,
     setConstant_(v){this.constant=v},setPriority_(p){this.priority=p},setActive_(a){this.active=a}});
@@ -201,11 +196,22 @@ function mkAnchor(name){
     constraintEqualToConstant_(c){return rule('=const',name,c)}
   };
 }
-const guide={identifier:()=>'DynamicIslandAvoidance',layoutFrame:()=>[138,11,126,37],
+const posCtx=vm.createContext({
+  hook:()=>false,views:()=>[],pref:key=>extraPrefs[key],
+  onPrefs:noop,onSwitch:noop,every:noop,log:noop,
+  cls:name=>name==='UILayoutGuide'?{alloc:()=>({init:()=>({
+    leftAnchor:()=>mkAnchor('guide.left'),rightAnchor:()=>mkAnchor('guide.right'),
+    topAnchor:()=>mkAnchor('guide.top'),heightAnchor:()=>mkAnchor('guide.h'),
+    centerXAnchor:()=>'guide.cx'
+  })})}:{systemRedColor:()=>RED,systemGreenColor:()=>GREEN,systemYellowColor:()=>YELLOW,labelColor:()=>LABEL}
+});
+vm.runInContext(pkg.script,posCtx);
+const guide={identifier:()=>'DynamicIslandAvoidance',layoutFrame:()=>[139,11,124,37],
   rightAnchor:()=>'island.right',isEqual_(o){return o===this}};
 const posBar={
-  bounds:()=>[0,0,402,64],layoutGuides:()=>[guide],rightAnchor:()=>'bar.right',
-  addSubview_:noop,isEqual_(o){return o===this}
+  bounds:()=>[0,0,402,64],layoutGuides:()=>[guide],rightAnchor:()=>'bar.right',topAnchor:()=>'bar.top',
+  addSubview_:noop,isEqual_(o){return o===this},
+  addLayoutGuide_(){guidesAdded++},removeLayoutGuide_(){guidesRemoved++}
 };
 const posBattery={centerYAnchor:()=>'battery.centerY',isDescendantOfView_:()=>false};
 const panel={
@@ -217,28 +223,44 @@ const panel={
   setCenter_(c){this.center=c},setTransform_(t){this.transform=t}
 };
 const posItem={bar:posBar,battery:posBattery,ui:{panel},attached:false};
-extraPrefs.alignRight=true;extraPrefs.followIsland=true;extraPrefs.fixedX=false;extraPrefs.offsetX=0;extraPrefs.islandGap=6;
+// 1. Default mode: 紧跟灵动岛 (gap=6, offsetX=0 -> left edge 269, center 300).
+extraPrefs.alignMode=undefined;extraPrefs.followIsland=true;extraPrefs.fixedX=false;extraPrefs.offsetX=0;extraPrefs.islandGap=6;
 posCtx.settings();
 posCtx.position(posItem,null,270,376,32,402,64);
-assert.equal(posItem.pin.alignRight,true);
-assert.equal(posItem.pin.x.kind,'==');
-assert.equal(posItem.pin.x.target,'bar.right');
-assert.equal(posItem.pin.x.constant,-55); // -24 - 31 + 0
+assert.equal(posItem.pin.alignMode,'紧跟灵动岛');
+assert.equal(posItem.pin.x.target,'island.right');
+assert.equal(posItem.pin.x.constant,37); // 6 + 31 + 0
+assert.equal(posItem.pin.bound.constant,-49); // -18 - 31
+assert.equal(posItem.pin.avoid,null);
+assert.equal(panel.center[0],300); // 263 + 6 + 31
+// Widened offsetX (+55) works without capping at +40.
+extraPrefs.offsetX=55;posCtx.settings();posCtx.position(posItem,null,270,376,32,402,64);
+assert.equal(posItem.pin.x.constant,92); // 6 + 31 + 55
+// 2. Center mode: 右侧居中 (centers between island.right=263 and bar.right-8=394 -> center 328.5).
+extraPrefs.alignMode='右侧居中';extraPrefs.offsetX=0;
+posCtx.settings();
+posCtx.position(posItem,null,270,376,32,402,64);
+assert.equal(posItem.pin.alignMode,'右侧居中');
+assert.equal(guidesAdded,1);
+assert.equal(posItem.pin.x.target,'guide.cx');
+assert.equal(posItem.pin.x.constant,0);
 assert.equal(posItem.pin.avoid.kind,'>=');
 assert.equal(posItem.pin.avoid.target,'island.right');
-assert.equal(posItem.pin.avoid.constant,37); // 6 + 31
-assert.equal(posItem.pin.bound.kind,'<=');
-assert.equal(posItem.pin.bound.constant,-45); // -14 - 31
-assert.equal(panel.center[0],347); // 402 - 24 - 31
-// Classic followIsland (alignRight=false) allows offsetX up to +60.
-extraPrefs.alignRight=false;extraPrefs.offsetX=55;
+assert.equal(posItem.pin.avoid.constant,37);
+assert.equal(posItem.pin.bound.constant,-49);
+assert.equal(panel.center[0],328.5);
+// 3. Right mode: 靠右对齐 (removes previous layout guide, anchors bar.right - 26 - 31 = -57).
+extraPrefs.alignMode='靠右对齐';extraPrefs.offsetX=0;
 posCtx.settings();
 posCtx.position(posItem,null,270,376,32,402,64);
-assert.equal(posItem.pin.alignRight,false);
-assert.equal(posItem.pin.x.target,'island.right');
-assert.equal(posItem.pin.x.constant,92); // 6 + 31 + 55
-assert.equal(posItem.pin.avoid,null);
-console.log('Right-aligned island avoidance constraints and widened offsetX (-60..+60) verified.');
+assert.equal(guidesRemoved,1);
+assert.equal(posItem.pin.alignMode,'靠右对齐');
+assert.equal(posItem.pin.x.target,'bar.right');
+assert.equal(posItem.pin.x.constant,-57); // -26 - 31
+assert.equal(posItem.pin.avoid.kind,'>=');
+assert.equal(posItem.pin.bound.constant,-49);
+assert.equal(panel.center[0],345); // 402 - 26 - 31
+console.log('Three-mode island alignment (紧跟灵动岛/右侧居中/靠右对齐), guide cleanup, 18pt bound and offsetX (-60..+60) verified.');
 
 const tintViews=ctx.findSignals(bar);
 assert.ok(tintViews.some(s=>s.dual && s.v===signal));

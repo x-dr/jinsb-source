@@ -25,7 +25,7 @@ function edit(before,after){
   if(js.split(before).length!==2) throw Error('匹配失败 '+before);
   js=js.replace(before,()=>after);
 }
-const version='1.2.0';
+const version='1.2.1';
 const nethudVersion='1.3.0';
 
 // 5. 百分比、闪电、网络图标各占固定区域。构建时生成 3 倍图的 16 级透明度，
@@ -266,7 +266,7 @@ function clearCaches() {
 }`);
 
 edit('let size=1, showPercent=true, use4G=false, forceMobile=false, cachedKey, cachedImages;',
-     'let size=1, showPercent=true, use4G=false, alignRight=true, dualSIM=true, dots;');
+     "let size=1, showPercent=true, use4G=false, alignMode='紧跟灵动岛', dualSIM=true, dots;");
 edit('function settings() {',`function pixelPref(key,fallback,min,max) {
   const value=Number(pref(key) ?? fallback);
   return Number.isFinite(value)?Math.max(min,Math.min(max,Math.round(value))):fallback;
@@ -274,7 +274,8 @@ edit('function settings() {',`function pixelPref(key,fallback,min,max) {
 function settings() {
   dots=dotLayout(pixelPref('dotDiameter',5,4,7),pixelPref('dotGap',5,2,6),pixelPref('dotShift',0,-3,4));
   dualSIM=Boolean(pref('dualSIM') ?? true);
-  alignRight=Boolean(pref('alignRight') ?? true);`);
+  const rawAlign=pref('alignMode');
+  alignMode=(rawAlign==='右侧居中' || rawAlign==='靠右对齐' || rawAlign==='紧跟灵动岛') ? rawAlign : '紧跟灵动岛';`);
 edit("offsetX=Math.max(-40,Math.min(40,Math.round(Number(pref('offsetX'))||0)));",
      "offsetX=Math.max(-60,Math.min(60,Math.round(Number(pref('offsetX'))||0)));");
 edit("  forceMobile=lteTest && Boolean(pref('forceMobile'));\n", '');
@@ -384,19 +385,25 @@ edit('initWithFrame_([0,0,22,12]);',`initWithFrame_([0,0,56/scale,12]);
   network.setBaselineAdjustment_(1);
   network.setMinimumScaleFactor_(.45);`);
 
-// 4. 定位优化：新增靠右对齐并自动避让灵动岛模式（AutoLayout 三约束 + group 模式），边界放宽至 bw-14。
+// 4. 定位优化：支持「紧跟灵动岛 / 右侧居中 / 靠右对齐」三种基准，均自动避让灵动岛，并保持 18pt 弧角安全边距。
+edit("  for (const rule of item.pin.rules) try { rule.setActive_(false); } catch(e) { log('DuoBar restore: '+e); }",
+`  for (const rule of item.pin.rules) try { rule.setActive_(false); } catch(e) { log('DuoBar restore: '+e); }
+  if (item.pin.guide) try { item.bar.removeLayoutGuide_(item.pin.guide); } catch(e) { log('DuoBar restore: '+e); }`);
+
 edit(`  const limit=bw-18;
   if (link?.mode==='signals') try {
     const host=movingHost(leading,battery,bar,bw);
     if (host) {
       const half=width*vertical/2;
       const x=Math.min(limit-half,left+islandGap+half+offsetX);`,
-`  const rightBound=14, restRight=24, limit=bw-rightBound;
+`  const rightBound=18, restRight=26, centerInset=8, limit=bw-rightBound;
   if (link?.mode==='signals') try {
     const host=movingHost(leading,battery,bar,bw);
     if (host) {
       const half=width*vertical/2;
-      const desired=alignRight
+      const desired=alignMode==='右侧居中'
+        ? Math.max(left+islandGap+half,(left+bw-centerInset)/2+offsetX)
+        : alignMode==='靠右对齐'
         ? Math.max(left+islandGap+half,bw-restRight-half+offsetX)
         : left+islandGap+half+offsetX;
       const x=Math.min(limit-half,desired);`);
@@ -428,16 +435,16 @@ edit(`      const half=width*factor/2;
         log(\`DuoBar: \${build} anchor=\${mode} gap=\${islandGap}\`);
       }`,
 `      const half=width*factor/2;
-      const dx=alignRight ? islandGap+half : islandGap+half+offsetX;
-      const rx=-restRight-half+offsetX;
+      const dx=alignMode==='紧跟灵动岛' ? islandGap+half+offsetX : islandGap+half;
+      const rx=alignMode==='靠右对齐' ? -restRight-half+offsetX : offsetX;
       const pin=item.pin;
-      if (pin && pin.mode===mode && pin.alignRight===alignRight && pin.anchor.isEqual_(anchor)) {
+      if (pin && pin.mode===mode && pin.alignMode===alignMode && pin.anchor.isEqual_(anchor)) {
         if (pin.dx!==dx || pin.rx!==rx || pin.half!==half) {
-          if (alignRight) {
+          if (alignMode==='紧跟灵动岛') {
+            pin.x.setConstant_(dx);
+          } else {
             pin.x.setConstant_(rx);
             pin.avoid.setConstant_(dx);
-          } else {
-            pin.x.setConstant_(dx);
           }
           pin.bound.setConstant_(-rightBound-half);
           pin.dx=dx; pin.rx=rx; pin.half=half;
@@ -445,32 +452,53 @@ edit(`      const half=width*factor/2;
       } else {
         unpin(item);
         stopMotion(panel);
-        const origin=mode==='island'?anchor.rightAnchor():anchor.leftAnchor();
-        const bound=panel.centerXAnchor().constraintLessThanOrEqualToAnchor_constant_(bar.rightAnchor(),-rightBound-half);
-        const y=panel.centerYAnchor().constraintEqualToAnchor_(battery.centerYAnchor());
-        let x, avoid=null, rules, initialX;
-        if (alignRight) {
-          x=panel.centerXAnchor().constraintEqualToAnchor_constant_(bar.rightAnchor(),rx);
-          avoid=panel.centerXAnchor().constraintGreaterThanOrEqualToAnchor_constant_(origin,dx);
-          x.setPriority_(247); avoid.setPriority_(248); y.setPriority_(248); bound.setPriority_(249);
-          rules=[panel.widthAnchor().constraintEqualToConstant_(width),panel.heightAnchor().constraintEqualToConstant_(height),x,avoid,y,bound];
-          initialX=Math.min(limit-half,Math.max(edge+dx,bw+rx));
-        } else {
-          x=panel.centerXAnchor().constraintEqualToAnchor_constant_(origin,dx);
-          // Low priorities keep the replacement from moving system content.
-          x.setPriority_(248); y.setPriority_(248); bound.setPriority_(249);
-          rules=[panel.widthAnchor().constraintEqualToConstant_(width),panel.heightAnchor().constraintEqualToConstant_(height),x,y,bound];
-          initialX=Math.min(limit-half,edge+dx);
+        let guide=null;
+        try {
+          const origin=mode==='island'?anchor.rightAnchor():anchor.leftAnchor();
+          const bound=panel.centerXAnchor().constraintLessThanOrEqualToAnchor_constant_(bar.rightAnchor(),-rightBound-half);
+          const y=panel.centerYAnchor().constraintEqualToAnchor_(battery.centerYAnchor());
+          let x, avoid=null, rules, initialX, tagMode='';
+          if (alignMode==='右侧居中') {
+            guide=cls('UILayoutGuide').alloc().init();
+            bar.addLayoutGuide_(guide);
+            const gl=guide.leftAnchor().constraintEqualToAnchor_(origin);
+            const gr=guide.rightAnchor().constraintEqualToAnchor_constant_(bar.rightAnchor(),-centerInset);
+            const gt=guide.topAnchor().constraintEqualToAnchor_(bar.topAnchor());
+            const gh=guide.heightAnchor().constraintEqualToConstant_(1);
+            gl.setPriority_(246); gr.setPriority_(246); gt.setPriority_(246); gh.setPriority_(246);
+            x=panel.centerXAnchor().constraintEqualToAnchor_constant_(guide.centerXAnchor(),rx);
+            avoid=panel.centerXAnchor().constraintGreaterThanOrEqualToAnchor_constant_(origin,dx);
+            x.setPriority_(247); avoid.setPriority_(248); y.setPriority_(248); bound.setPriority_(249);
+            rules=[panel.widthAnchor().constraintEqualToConstant_(width),panel.heightAnchor().constraintEqualToConstant_(height),gl,gr,gt,gh,x,avoid,y,bound];
+            initialX=Math.min(limit-half,Math.max(edge+dx,(edge+bw-centerInset)/2+rx));
+            tagMode='(center)';
+          } else if (alignMode==='靠右对齐') {
+            x=panel.centerXAnchor().constraintEqualToAnchor_constant_(bar.rightAnchor(),rx);
+            avoid=panel.centerXAnchor().constraintGreaterThanOrEqualToAnchor_constant_(origin,dx);
+            x.setPriority_(247); avoid.setPriority_(248); y.setPriority_(248); bound.setPriority_(249);
+            rules=[panel.widthAnchor().constraintEqualToConstant_(width),panel.heightAnchor().constraintEqualToConstant_(height),x,avoid,y,bound];
+            initialX=Math.min(limit-half,Math.max(edge+dx,bw+rx));
+            tagMode='(right)';
+          } else {
+            x=panel.centerXAnchor().constraintEqualToAnchor_constant_(origin,dx);
+            // Low priorities keep the replacement from moving system content.
+            x.setPriority_(248); y.setPriority_(248); bound.setPriority_(249);
+            rules=[panel.widthAnchor().constraintEqualToConstant_(width),panel.heightAnchor().constraintEqualToConstant_(height),x,y,bound];
+            initialX=Math.min(limit-half,edge+dx);
+          }
+          item.pin={anchor,mode,alignMode,guide,rules,x,avoid,bound,dx,rx,half};
+          panel.setTranslatesAutoresizingMaskIntoConstraints_(false);
+          if (!item.attached || wasGroup) panel.setCenter_([initialX,cy]);
+          for (const rule of rules) rule.setActive_(true);
+          log(\`DuoBar: \${build} anchor=\${mode}\${tagMode} gap=\${islandGap}\`);
+        } catch (err) {
+          if (guide) try { bar.removeLayoutGuide_(guide); } catch (_) {}
+          throw err;
         }
-        item.pin={anchor,mode,alignRight,rules,x,avoid,bound,dx,rx,half};
-        panel.setTranslatesAutoresizingMaskIntoConstraints_(false);
-        if (!item.attached || wasGroup) panel.setCenter_([initialX,cy]);
-        for (const rule of rules) rule.setActive_(true);
-        log(\`DuoBar: \${build} anchor=\${mode}\${alignRight?'(right)':''} gap=\${islandGap}\`);
       }`);
 
 edit('  const x=Math.min(limit-width*factor/2,(fixedX?bw-72:(left+right)/2)+offsetX);',
-     '  const baseX=fixedX ? bw-72 : alignRight ? bw-restRight-width*factor/2 : (left+right)/2;\n  const x=Math.min(limit-width*factor/2,baseX+offsetX);');
+     "  const baseX=fixedX ? bw-72 : alignMode==='靠右对齐' ? bw-restRight-width*factor/2 : (left+right)/2;\n  const x=Math.min(limit-width*factor/2,baseX+offsetX);");
 
 // 5. 更新逻辑：双卡、飞行模式+Wi-Fi 兼容、低电量模式黄环、独立三层缓存、whenGone 去重与 0.4s 轻探针。
 edit(`  const wifi=wifiEntry?signal(wifiEntry,3):-1, cell=signal(data.cellularEntry(),4);
@@ -657,7 +685,7 @@ const prefs=[
   {key:'dotGap',kind:'slider',title:'两排信号点间距（px）',default:5,min:2,max:6,step:1},
   {key:'dotShift',kind:'slider',title:'信号点偏移（px）  − 上移 / + 下移',default:0,min:-3,max:4,step:1},
   setting('size','胶囊整体大小（%）'),
-  {key:'alignRight',kind:'switch',title:'靠右对齐（自动避让灵动岛）',default:true},
+  {key:'alignMode',kind:'choice',title:'胶囊对齐方式',default:'紧跟灵动岛',options:['紧跟灵动岛','右侧居中','靠右对齐']},
   setting('offsetX','胶囊偏移（pt）  − 左移 / + 右移',{min:-60,max:60}),
   setting('fixedX','锁定胶囊横向位置'),
   setting('followIsland','跟随灵动岛移动'),
@@ -665,14 +693,14 @@ const prefs=[
   setting('showPercent','显示电量百分比'),
   setting('use4G','将 LTE 显示为 4G'),
   {kind:'note',title:'双卡顺序由系统决定。信号点设置仅对双排生效。'},
-  {kind:'note',title:'开启靠右对齐后，胶囊默认贴近右侧，灵动岛展开时自动避让；如需紧贴灵动岛可关闭。'},
-  {kind:'note',title:'锁定位置后，靠右对齐、跟随灵动岛和灵动岛间距均不生效。'},
+  {kind:'note',title:'「紧跟灵动岛」贴近灵动岛右侧；「右侧居中」在灵动岛与右边缘间自动居中；「靠右对齐」贴近右侧。三者均自动避让灵动岛。'},
+  {kind:'note',title:'切换对齐方式后，建议先把「胶囊偏移」归零再微调。锁定位置后，对齐方式与灵动岛设置均不生效。'},
   {kind:'note',title:'支持低电量模式黄色进度环；4G 选项只替换 LTE 字样，网络类型未知时显示「—」。'}
 ];
 const patched={
   ...pkg,id:'local.duobar.capsule.dualsim',name:'DuoBar 双卡胶囊',version,
   author:'Lober26（原作） / 非官方修改版',
-  description:'在状态栏胶囊中显示电量、双卡信号和 Wi-Fi 或蜂窝网络类型。分层图像缓存与 0.4s 轻量响应，支持靠右自动避让灵动岛、副卡蜂窝数据识别与低电量模式黄环。启用前请关闭原版 DuoBar Ring 和 Capsule。',
+  description:'在状态栏胶囊中显示电量、双卡信号和 Wi-Fi 或蜂窝网络类型。分层图像缓存与 0.4s 轻量响应，支持紧跟灵动岛 / 右侧居中 / 靠右对齐三种自动避让模式、副卡蜂窝数据识别与低电量模式黄环。启用前请关闭原版 DuoBar Ring 和 Capsule。',
   prefs,script:js
 };
 const contrast={
