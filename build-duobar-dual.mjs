@@ -1,5 +1,5 @@
 // Node.js 20+ 运行 node build-duobar-dual.mjs stable-en.json
-// 输入为 Lober26 Community 的原始 stable-en.json。仅修改 Capsule 1.1.0。
+// 输入为 Lober26 Community 的原始 stable-en.json。仅修改 Capsule 1.1.0，另收录独立的网速对比度插件。
 // https://loberjailed.github.io/Lober26-Source/stable-en.json
 import {readFileSync,writeFileSync} from 'node:fs';
 import {Script} from 'node:vm';
@@ -220,6 +220,19 @@ const patched={
   description:'在状态栏胶囊中显示电量、双卡信号和 Wi-Fi 或蜂窝网络类型。闪电与电量数字分开显示，插拔电源时数字位置保持不变。启用前请关闭原版 DuoBar Ring 和 Capsule。',
   prefs,script:js
 };
-const out={name:'DuoBar 双卡 · 本地测试',description:'非官方个人测试版，原作 Lober26。',packages:[patched]};
+const contrast={
+  id:'local.nethud.contrast',name:'NetHUD 网速对比度',version:'1.0.0',
+  author:'x-dr',section:'Status Bar',
+  description:'给内置 NetHUD 的顶部单行网速加上对比底色，白色页面也能看清。请保留内置 NetHUD 开启。可独立使用，无需安装 DuoBar。',
+  prefs:[
+    {key:'style',kind:'choice',title:'网速配色',default:'自动',options:['自动','白字深底','黑字浅底']},
+    {key:'opacity',kind:'slider',title:'底色不透明度（%）',min:60,max:100,step:2,default:72},
+    {kind:'note',title:'自动模式根据网速字色选择相反的底色。若切换应用时颜色闪动，可固定为白字深底。'},
+    {kind:'note',title:'请在内置 NetHUD 中设置顶部单行布局、字号和距顶部的距离。'}
+  ],
+  script:readFileSync(new URL('./nethud-contrast.js',import.meta.url),'utf8')
+};
+new Script(contrast.script);
+const out={name:'DuoBar 双卡 · 本地测试',description:'双卡胶囊与 NetHUD 网速对比度可分别安装。',packages:[patched,contrast]};
 writeFileSync('duobar-dual.json',JSON.stringify(out,null,2)+'\n',{flag:'wx'});
 console.log('已生成 duobar-dual.json');
