@@ -13,7 +13,7 @@ function edit(before,after){
   if(js.split(before).length!==2) throw Error('匹配失败 '+before);
   js=js.replace(before,()=>after);
 }
-const version='1.1.0.4';
+const version='1.1.0.5';
 edit("build = 'Capsule 1.1.0'", `build = 'Capsule Dual ${version}'`);
 edit('function settings() {',`let dualSIM=true, dots;
 function pixelPref(key,fallback,min,max) {
@@ -141,6 +141,54 @@ edit(', lteTest = false;', ';');
 edit(' use4G=false, forceMobile=false,', ' use4G=false,');
 edit("  forceMobile=lteTest && Boolean(pref('forceMobile'));\n", '');
 edit('const displayWifi=forceMobile?-1:wifi;', 'const displayWifi=wifi;');
+// 5. 百分比、闪电、网络图标各占固定区域。构建时生成 3 倍图的 16 级透明度，
+// 避免插拔电源时触发 UILabel 重新缩放，也不依赖系统字体里闪电字符的基线。
+function boltMask() {
+  const path=[[12.7,0.5],[14.4,1.3],[10.6,11.3],[16,11.3],[16.6,12.7],
+              [4.3,27.5],[2.6,26.7],[6.4,16.7],[1,16.7],[0.4,15.3]];
+  function inside(x,y) {
+    let fill=false;
+    for(let i=0,j=path.length-1;i<path.length;j=i++) {
+      const [ax,ay]=path[j], [bx,by]=path[i];
+      if ((ay>y)!==(by>y) && x<ax+(y-ay)*(bx-ax)/(by-ay)) fill=!fill;
+    }
+    return fill;
+  }
+  let hex='';
+  for(let y=0;y<28;y++) for(let x=0;x<17;x++) {
+    let n=0;
+    for(let j=0;j<4;j++) for(let i=0;i<4;i++)
+      if (inside(x+(i+.5)/4,y+(j+.5)/4)) n++;
+    hex+=Math.round(n*15/16).toString(16);
+  }
+  return hex;
+}
+edit('function masks(percent,wifi,cell,showPercent=true,cell2=-1) {',`// 3x pixels: percent [17,91), bolt [95,112), carrier [115,171).
+// Only the foreground template changes when the charging indicator appears.
+const percentFrame=[17/scale,7/scale,74/scale,16];
+const networkX=143/scale, textY=31/scale;
+const bolt=Array.from('${boltMask()}',digit=>parseInt(digit,16));
+function drawBolt(ink) {
+  for(let y=0;y<28;y++) {
+    const start=(17+y)*(width*scale+1)+1+95;
+    for(let x=0;x<17;x++) ink[start+x]=bolt[y*17+x];
+  }
+}
+function masks(percent,wifi,cell,showPercent=true,cell2=-1,charging=false) {`);
+edit('  if (cell2>=0) drawRows(ink,cell,cell2,dots);',`  if (cell2>=0) drawRows(ink,cell,cell2,dots);
+  if (showPercent && charging) drawBolt(ink);`);
+edit('masks(pct,displayWifi,cell,showPercent,cell2)', 'masks(pct,displayWifi,cell,showPercent,cell2,charging)');
+edit('const wx=x-(ring?17:showPercent?46:31)', 'const wx=x-(showPercent?networkX:width/2)');
+edit('initWithFrame_(ring?[6,0,22,10]:[4,2,30,16])','initWithFrame_(percentFrame)');
+edit('label.setFont_(cls(\'UIFont\').boldSystemFontOfSize_(ring?9.6:11.5));',`label.setFont_(cls('UIFont').boldSystemFontOfSize_(11));
+  label.setBaselineAdjustment_(1);
+  label.setMinimumScaleFactor_(.65);`);
+edit('initWithFrame_([0,0,22,12]);',`initWithFrame_([0,0,56/scale,12]);
+  network.setBaselineAdjustment_(1);
+  network.setMinimumScaleFactor_(.45);`);
+edit("label.setText_(String(pct)+(ring?'':'%')+(charging?'ϟ':''));", "label.setText_(String(pct)+'%');");
+edit('network.setCenter_(ring?[17,showPercent?17.5:16]:[showPercent?46:31,10]);',
+     'network.setCenter_([showPercent?networkX:width/2,textY]);');
 new Script(js); // 只检查语法，不在本机执行原版脚本。
 // jinsb 将所有 note 合并到页脚。让滑块标题单独说明对象、单位和方向。
 const controls=new Map(pkg.prefs.filter(p=>p.key).map(p=>[p.key,p]));
@@ -169,7 +217,7 @@ const prefs=[
 const patched={
   ...pkg,id:'local.duobar.capsule.dualsim',name:'DuoBar 双卡胶囊',version,
   author:'Lober26（原作） / 非官方修改版',
-  description:'在状态栏胶囊中显示电量、双卡信号和 Wi-Fi 或蜂窝网络类型。启用前请关闭原版 DuoBar Ring 和 Capsule。',
+  description:'在状态栏胶囊中显示电量、双卡信号和 Wi-Fi 或蜂窝网络类型。闪电与电量数字分开显示，插拔电源时数字位置保持不变。启用前请关闭原版 DuoBar Ring 和 Capsule。',
   prefs,script:js
 };
 const out={name:'DuoBar 双卡 · 本地测试',description:'非官方个人测试版，原作 Lober26。',packages:[patched]};

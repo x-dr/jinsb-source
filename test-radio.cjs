@@ -21,23 +21,24 @@ assert.equal(ctx.mobileLabel('',10,0,false),'—');
 assert.equal(ctx.mobileLabel('',9,-1,true),'—');
 let primary=10,secondary=9,hasWifi=false,native='',last='',mobile=false;
 const line=(getType)=>({type:getType,displayValue:()=>4,isEnabled:()=>getType()!==-1});
-const data={cellularEntry:()=>line(()=>primary),secondaryCellularEntry:()=>line(()=>secondary),
+let batteryState=0, percent=57, chargeText, percentHidden, foreground;
+const data={mainBatteryEntry:()=>({state:()=>batteryState}),cellularEntry:()=>line(()=>primary),secondaryCellularEntry:()=>line(()=>secondary),
   wifiEntry:()=>({isEnabled:()=>hasWifi,displayValue:()=>3})};
 const view=(name,x,w)=>({
   toString:()=>'<STUIStatusBar'+name+'View: 0x00>',window:()=>true,
   isEqual_(v){return v===this},isHidden(){return !!this.hidden},setHidden_(h){this.hidden=h},
   convertRect_toView_:()=>[x,24,w,16],bounds:()=>[0,0,w,16]
 });
-const battery={...view('Battery',350,26),chargePercent:()=>.57,isDescendantOfView_:()=>true};
+const battery={...view('Battery',350,26),chargePercent:()=>percent/100,isDescendantOfView_:()=>true};
 const signal=view('CellularSignal',270,20);
 const badge={...view('CellularType',302,20),accessibilityLabel:()=>native};
 const wifi=view('WifiSignal',303,18);
 const bar={window:()=>true,currentData:()=>data,bounds:()=>[0,0,402,64],
   subviews:()=>[signal,hasWifi?wifi:badge],isHidden:()=>false,viewWithTag_:()=>null};
 const img={setTintColor_:noop,setImage_:noop,image:()=>true};
-const ui={images:[img,img],panel:{isDescendantOfView_:()=>true},
+const ui={images:[{...img,setImage_:v=>foreground=v},img],panel:{isDescendantOfView_:()=>true},
   network:{setCenter_:noop,setText_:s=>last=s,setAlpha_:v=>mobile=!!v,setTextColor_:noop},
-  label:{setText_:noop,setHidden_:noop,setTextColor_:noop},wireless:{...img,setAlpha_:noop}};
+  label:{setText_:s=>chargeText=s,setHidden_:b=>percentHidden=b,setTextColor_:noop},wireless:{...img,setAlpha_:noop}};
 Object.assign(ctx,{whenGone:noop,makePanel:()=>ui,position:noop,image:x=>x});
 const item={bar,battery,hidden:new Set()};
 function check(label){
@@ -67,3 +68,24 @@ for(const [key,value] of [['dotDiameter',6],['dotGap',3],['dotShift',2]]) {
   assert.notEqual(item.key,old);
 }
 console.log('All three dot sliders invalidate the image cache.');
+
+// Reuse the same mounted view. An unchanged percentage must not mask plug/unplug.
+for(const [level,wifiOn] of [[75,true],[100,false],[9,false]]){
+  percent=level;hasWifi=wifiOn;
+  const frames=[0,1,2,0].map(state=>{
+    batteryState=state;
+    check(wifiOn?'Wi-Fi':'5G');
+    assert.equal(chargeText,level+'%');
+    assert.equal(percentHidden,false);
+    return foreground;
+  });
+  assert.ok(frames[0]!==frames[1]);
+  assert.ok(frames[1]===frames[2]);
+  assert.ok(frames[3]===frames[0]);
+}
+dotPrefs.showPercent=false;settingsChanged();check('5G');
+const hiddenFrame=foreground;
+batteryState=1;check('5G');
+assert.equal(percentHidden,true);
+assert.ok(hiddenFrame===foreground);
+console.log('Percentage text stays fixed across plug/unplug, including 100%.');
