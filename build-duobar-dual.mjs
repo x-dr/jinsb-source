@@ -13,7 +13,8 @@ function edit(before,after){
   if(js.split(before).length!==2) throw Error('匹配失败 '+before);
   js=js.replace(before,()=>after);
 }
-edit("build = 'Capsule 1.1.0'", "build = 'Capsule Dual 1.1.0.3'");
+const version='1.1.0.4';
+edit("build = 'Capsule 1.1.0'", `build = 'Capsule Dual ${version}'`);
 edit('function settings() {',`let dualSIM=true, dots;
 function pixelPref(key,fallback,min,max) {
   const value=Number(pref(key) ?? fallback);
@@ -141,18 +142,36 @@ edit(' use4G=false, forceMobile=false,', ' use4G=false,');
 edit("  forceMobile=lteTest && Boolean(pref('forceMobile'));\n", '');
 edit('const displayWifi=forceMobile?-1:wifi;', 'const displayWifi=wifi;');
 new Script(js); // 只检查语法，不在本机执行原版脚本。
-const names={size:'大小（%）',fixedX:'锁定水平位置',offsetX:'向左（−）／向右（+），pt',followIsland:'跟随灵动岛',islandGap:'灵动岛间距（pt）',showPercent:'显示电量百分比',use4G:'将 LTE 显示为 4G'};
-const notes=['偏移量在所有模式生效。锁定后以屏幕右侧定位，灵动岛展开时可能遮挡胶囊。','如无法获取灵动岛边界，将以信号图标左侧为参考。实际间距受可用空间限制。','只将已识别的 LTE 改为 4G。无法确认网络类型时显示「—」。','实际大小受状态栏可用空间限制。'];
+// jinsb 将所有 note 合并到页脚。让滑块标题单独说明对象、单位和方向。
+const controls=new Map(pkg.prefs.filter(p=>p.key).map(p=>[p.key,p]));
+function setting(key,title) {
+  const control=controls.get(key);
+  if (!control) throw Error('缺少原版设置 '+key);
+  return {...control,title};
+}
 const prefs=[
- {key:'dualSIM',kind:'switch',title:'显示双卡信号',default:true},
- {kind:'note',title:'按系统返回的顺序显示两排信号点，不固定对应物理卡槽。只读到一路时显示单排。'},
- {key:'dotDiameter',kind:'slider',title:'圆点直径（px）',default:5,min:4,max:7,step:1},
- {key:'dotGap',kind:'slider',title:'两排净间距（px）',default:5,min:2,max:6,step:1},
- {key:'dotShift',kind:'slider',title:'向上（−）／向下（+），px',default:0,min:-3,max:4,step:1},
- {kind:'note',title:'以上三项只调整双排信号点。按 3 倍图计算，胶囊大小为 100% 时 3 px 等于 1 pt。向上移动时会自动避开 Wi-Fi 图标。'},
- ...pkg.prefs.map(p=>({...p,title:names[p.key]||notes.shift()||p.title}))
+  {key:'dualSIM',kind:'switch',title:'双卡信号分两排显示',default:true},
+  {key:'dotDiameter',kind:'slider',title:'信号点直径（px）',default:5,min:4,max:7,step:1},
+  {key:'dotGap',kind:'slider',title:'两排信号点间距（px）',default:5,min:2,max:6,step:1},
+  {key:'dotShift',kind:'slider',title:'信号点偏移（px）  − 上移 / + 下移',default:0,min:-3,max:4,step:1},
+  setting('size','胶囊整体大小（%）'),
+  setting('offsetX','胶囊偏移（pt）  − 左移 / + 右移'),
+  setting('fixedX','锁定胶囊横向位置'),
+  setting('followIsland','跟随灵动岛移动'),
+  setting('islandGap','胶囊与灵动岛的间距（pt）'),
+  setting('showPercent','显示电量百分比'),
+  setting('use4G','将 LTE 显示为 4G'),
+  {kind:'note',title:'双卡顺序由系统决定。信号点设置仅对双排生效。'},
+  {kind:'note',title:'锁定位置后，跟随灵动岛和灵动岛间距均不生效。'},
+  {kind:'note',title:'如果胶囊无法继续右移，可先缩小胶囊。'},
+  {kind:'note',title:'4G 选项只替换 LTE 字样。网络类型未知时显示「—」。'}
 ];
-const patched={...pkg,id:'local.duobar.capsule.dualsim',name:'DuoBar Capsule 双卡测试版',version:'1.1.0.3',author:'Lober26（原作） / 非官方修改版',description:'基于 Capsule 1.1.0。启用前请关闭原版 Ring 和 Capsule。新增双卡圆点大小、行间距和上下偏移。保留 5G、Wi-Fi 及原有胶囊定位设置。',prefs,script:js};
+const patched={
+  ...pkg,id:'local.duobar.capsule.dualsim',name:'DuoBar 双卡胶囊',version,
+  author:'Lober26（原作） / 非官方修改版',
+  description:'在状态栏胶囊中显示电量、双卡信号和 Wi-Fi 或蜂窝网络类型。启用前请关闭原版 DuoBar Ring 和 Capsule。',
+  prefs,script:js
+};
 const out={name:'DuoBar 双卡 · 本地测试',description:'非官方个人测试版，原作 Lober26。',packages:[patched]};
 writeFileSync('duobar-dual.json',JSON.stringify(out,null,2)+'\n',{flag:'wx'});
 console.log('已生成 duobar-dual.json');
