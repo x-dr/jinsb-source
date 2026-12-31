@@ -246,17 +246,16 @@ const patched={
   prefs,script:js
 };
 const contrast={
-  id:'local.nethud.contrast',name:'NetHUD 网速对比度',version:'1.2.0',
+  id:'local.nethud.contrast',name:'NetHUD 网速对比度',version:'1.2.1',
   author:'x-dr',section:'Status Bar',
-  description:'顶部网速自动跟随时钟、双卡胶囊或状态栏的字色。可隐藏重叠的单行网速。需要开启内置 NetHUD 的顶部单行布局，DuoBar 可选。',
+  description:'恢复第一版配色，按网速文字的颜色搭配半透明底色。只使用内置 NetHUD 的顶部单行布局，数字变化时刷新原有文字。无需安装 DuoBar。',
   prefs:[
-    {key:'style',kind:'choice',title:'网速配色',default:'自动',options:['自动','白字深底','黑字浅底','始终加底色']},
+    {key:'style',kind:'choice',title:'网速配色',default:'自动',options:['自动','白字深底','黑字浅底']},
     {key:'opacity',kind:'slider',title:'底色不透明度（%）',min:60,max:100,step:2,default:72},
     {key:'dedupe',kind:'switch',title:'隐藏重叠的单行网速',default:true},
-    {kind:'note',title:'自动模式优先跟随时钟，再尝试双卡胶囊和状态栏。无法确定字色时才加底色。'},
-    {kind:'note',title:'壁纸较花时可选「始终加底色」。不透明度只在有底色时生效。'},
-    {kind:'note',title:'检测到网速重叠时保留一行，优先显示仍在更新的网速。关闭开关可恢复原样。'},
-    {kind:'note',title:'请在内置 NetHUD 中设置顶部单行布局、字号和距顶部的距离。'}
+    {kind:'note',title:'自动模式沿用第一版配色。白字配深底，黑字配浅底。底色太深时可调低不透明度。'},
+    {kind:'note',title:'想固定字色，可选「白字深底」或「黑字浅底」。'},
+    {kind:'note',title:'只有检测到多行网速重叠时才隐藏多余的行。字号和顶部距离请在内置 NetHUD 中调整。'},
   ],
   script:readFileSync(new URL('./nethud-contrast.js',import.meta.url),'utf8')
 };

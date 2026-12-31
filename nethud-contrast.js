@@ -3,7 +3,6 @@
 const linePattern = /^↑\s*\d+(?:[.,]\d+)?\s*[KMGT]?B\/s\s+↓\s*\d+(?:[.,]\d+)?\s*[KMGT]?B\/s$/i;
 let enabled=false, target=null, lines=[], scanIn=0, wait=0, misses=0, warned=false;
 let mode, dedupe, light, dark, white, black, report='';
-let clocks=[], bars=null, rescan=0, lastAuto=null, source='';
 function preferences() {
   const n = Number(pref('opacity') ?? 72);
   const alpha = (Number.isFinite(n) ? Math.min(100, Math.max(60,n)) : 72) / 100;
@@ -47,7 +46,8 @@ function valid(t) {
         !same(label.superview(),root) || label.numberOfLines()!==1 || label.textAlignment()!==1) return false;
     const text=String(label.text() || '').trim();
     if (!linePattern.test(text)) return false;
-    if (t.previous && text!==t.previous) t.changes++;
+    t.textChanged=text!==t.previous;
+    if (t.previous && t.textChanged) t.changes++;
     t.previous=text;
     return true;
   } catch (_) { return false; }
@@ -80,7 +80,7 @@ function suppress(t,hide) {
   t.hidden=hide;
 }
 function selectLine() {
-  if (!lines.length || scanIn--<=0) {
+  if (!lines.length || (dedupe && scanIn--<=0)) {
     findLines();
     // A previous instance may already be visible before NetHUD finishes startup.
     scanIn=!target ? 5 : 23;
@@ -127,119 +127,44 @@ function lightText(color,label) {
   }
   return null;
 }
-function isTime(v) {
-  // A two-line clock may have the date below it. Ignore carrier names and rates.
-  const text=v.text() || v.attributedText()?.string();
-  const first=String(text || '').split(/[\r\n]/,1)[0].replace(/[\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim();
-  return /^[\p{L}.\s]{0,8}\p{Nd}{1,2}[:.：∶]\p{Nd}{2}(?:[:.：∶]\p{Nd}{2})?[\p{L}.\s]{0,8}$/u.test(first);
-}
-function findClocks() {
-  clocks=[];
-  bars=null;
+// Keep the original NetHUD label and its layout. Ask UIKit to clear its own
+// backing before drawing a new value, including when the text width changes.
+function prepare(t) {
+  const {label}=t;
+  const layer=label.layer();
+  t.bg=label.backgroundColor();
+  t.corner=layer.cornerRadius();
+  t.clip=layer.masksToBounds();
+  t.layer=layer;
+  layer.setCornerRadius_(3);
+  layer.setMasksToBounds_(true);
+  t.opaque=t.clears=undefined;
   try {
-    for (const v of views('STUIStatusBarStringView')) {
-      try { if (isTime(v)) clocks.push(v); } catch (_) {}
+    if (label.isOpaque()) {
+      label.setOpaque_(false);
+      t.opaque=true;
     }
   } catch (_) {}
-  rescan=clocks.length ? 60 : 12;
-}
-function visible(v) {
-  const w=v.window();
-  if (!w || w.isHidden() || w.alpha()<.5 || v.isHidden() || v.alpha()<.5) return false;
-  const [x,y,width,height]=v.convertRect_toView_(v.bounds(),w);
-  const bounds=w.bounds();
-  if (!(width>0 && height>0 && x+width/2>=0 && x+width/2<bounds[2] &&
-        y+height/2>=0 && y+height/2<Math.min(76,bounds[3]))) return false;
-  // Ignore switcher snapshots and views inside a hidden status bar.
-  let parent=v.superview();
-  for (let i=0;parent && i<24;i++) {
-    if (parent.isHidden() || parent.alpha()<.5) return false;
-    if (same(parent,w)) return true;
-    parent=parent.superview();
-  }
-  return !parent;
-}
-function findBars() {
-  bars=[];
-  try { bars=Array.from(views('STUIStatusBar')); } catch (_) {}
-  if (bars.length) return;
-  // Same path as DuoBar. Its original battery view may be hidden but still mounted.
   try {
-    for (const battery of views('_UIBatteryView')) {
-      try {
-        let v=battery.superview();
-        for (let i=0;v && i<14;i++,v=v.superview()) {
-          if (v.isKindOfClass_('STUIStatusBar')) {
-            if (!bars.some(b=>same(b,v))) bars.push(v);
-            break;
-          }
-        }
-      } catch (_) {}
+    if (!label.clearsContextBeforeDrawing()) {
+      label.setClearsContextBeforeDrawing_(true);
+      t.clears=false;
     }
   } catch (_) {}
 }
-function capsuleTone(bar) {
-  // DuoBar tints the first image (ink) and percentage alike. The next image
-  // is the green/red charge ring, which must never drive the speed colour.
-  const panel=bar.viewWithTag_(26083200);
-  if (!panel || !visible(panel)) return null;
-  const parts=panel.subviews();
-  if (parts.length!==5 || !parts[0].isKindOfClass_('UIImageView') ||
-      !parts[2].isKindOfClass_('UILabel') || !parts[3].isKindOfClass_('UILabel')) return null;
-  const pct=parts[2];
-  if (!pct.isHidden() && pct.alpha()>=.5) {
-    const tone=lightText(pct.textColor(),pct);
-    if (tone!==null) return tone;
-  }
-  return lightText(parts[0].tintColor(),parts[0]);
-}
-function autoTone() {
-  if (rescan--<=0) findClocks();
-  const values=new Set();
-  let visibleClocks=0;
-  for (const v of clocks) {
-    try {
-      if (!isTime(v) || !visible(v)) continue;
-      visibleClocks++;
-      values.add(lightText(v.textColor(),v));
-    } catch (_) {}
-  }
-  if (values.size===1 && !values.has(null)) {
-    source='时钟';
-    return values.values().next().value;
-  }
-  const reason=!clocks.length ? '未找到时钟' : !visibleClocks ? '时钟不可见' :
-    values.size>1 ? '时钟颜色冲突' : '时钟颜色未知';
-  // Cache candidate views, never their tint. Re-read on every appearance change.
-  if (bars===null) findBars();
-  const capsules=new Set(), foregrounds=new Set();
-  for (const bar of bars) {
-    try {
-      const tint=capsuleTone(bar);
-      if (tint!==null) capsules.add(tint);
-      else if (visible(bar) && bar.respondsToSelector_('foregroundColor')) {
-        const fg=lightText(bar.foregroundColor(),bar);
-        if (fg!==null) foregrounds.add(fg);
-      }
-    } catch (_) {}
-  }
-  const tones=capsules.size ? capsules : foregrounds;
-  rescan=Math.min(rescan,source==='时钟' ? 0 : 11);
-  if (tones.size===1 && (capsules.size || values.size<2)) {
-    source=(capsules.size ? '双卡胶囊' : '状态栏')+'（'+reason+'）';
-    return tones.values().next().value;
-  }
-  if (lastAuto!==null) rescan=0;
-  source='对比底色（'+(tones.size>1 ? '状态栏颜色冲突' : reason)+'）';
-  return null;
+function redraw(label) {
+  try { label.setNeedsDisplay(); } catch (_) {}
 }
 function restoreStyle(t) {
   if (!t?.layer) return;
   try { if(t.written && same(t.label.textColor(),t.written)) t.label.setTextColor_(t.fg); } catch (_) {}
-  try { t.label.setBackgroundColor_(t.bg); } catch (_) {}
+  try { t.label.setBackgroundColor_(t.bg ?? cls('UIColor').clearColor()); } catch (_) {}
   try { t.layer.setCornerRadius_(t.corner); } catch (_) {}
   try { t.layer.setMasksToBounds_(t.clip); } catch (_) {}
-  t.layer=t.written=t.applied=null;
+  try { if (t.opaque!==undefined) t.label.setOpaque_(t.opaque); } catch (_) {}
+  try { if (t.clears!==undefined) t.label.setClearsContextBeforeDrawing_(t.clears); } catch (_) {}
+  redraw(t.label);
+  t.layer=t.written=t.applied=t.backdrop=null;
 }
 function restore() {
   restoreStyle(target);
@@ -247,37 +172,33 @@ function restore() {
     try { suppress(t,false); } catch (_) {}
   }
   target=null; lines=[]; scanIn=0; report='';
-  clocks=[]; bars=null; rescan=0; lastAuto=null; source='';
 }
 function apply(t) {
-  const live=t.label.textColor();
-  if (!t.layer) {
-    const layer=t.label.layer();
-    t.bg=t.label.backgroundColor();
-    t.corner=layer.cornerRadius();
-    t.clip=layer.masksToBounds();
-    t.layer=layer;
-    layer.setCornerRadius_(3);
-    layer.setMasksToBounds_(true);
+  if (!t.layer) prepare(t);
+  const {label}=t;
+  const live=label.textColor();
+  const restyle=!t.applied || !same(live,t.applied);
+  if (restyle) {
+    if (!t.written || !same(live,t.written)) t.fg=live;
+    // Same pairing as 1.0.0. Old “始终加底色” preferences use auto too.
+    const bright=mode==='白字深底' ? true : mode==='黑字浅底' ? false : lightText(t.fg,label);
+    const foreground=bright===false ? black : white;
+    t.backdrop=bright===false ? light : dark;
+    if (!same(live,foreground)) label.setTextColor_(foreground);
+    t.written=same(t.fg,foreground) ? null : foreground;
+    t.applied=foreground;
   }
-  const tone=mode==='自动' ? autoTone() : null;
+  // Never pass nil as a transparent colour. Repair a stale background even
+  // when the native foreground hasn't changed.
+  const repaint=!same(label.backgroundColor(),t.backdrop);
+  if (repaint) label.setBackgroundColor_(t.backdrop);
+  if (restyle || repaint || t.textChanged) redraw(label);
   const state='网速行='+lines.length+' 隐藏='+lines.filter(v=>v.hidden).length+
-    ' 取色='+(mode==='自动' ? source : mode)+(tone===null ? '' : tone ? ' 白字透明底' : ' 黑字透明底');
+    ' 经典配色='+(t.applied===white ? '白字深底' : '黑字浅底');
   if (state!==report) {
     report=state;
-    log('NetHUD Contrast 1.2.0: '+state);
+    log('NetHUD Contrast 1.2.1: '+state);
   }
-  if (t.applied && tone===lastAuto && same(live,t.applied)) return;
-  // NetHUD may set a different color at any time. Preserve its most recent one for disable.
-  if (!t.written || !same(live,t.written)) t.fg=live;
-  const bright = tone ?? (mode==='白字深底' ? true : mode==='黑字浅底' ? false : lightText(t.fg,t.label));
-  const foreground=bright===false ? black : white;
-  const background=tone!==null ? null : (bright===false ? light : dark);
-  if (!same(live,foreground)) t.label.setTextColor_(foreground);
-  t.written=same(t.fg,foreground) ? null : foreground;
-  if (!t.applied || lastAuto!==tone || !same(t.applied,foreground)) t.label.setBackgroundColor_(background);
-  lastAuto=tone;
-  t.applied=foreground;
 }
 function tick() {
   if (!enabled) return;
@@ -303,9 +224,8 @@ function configure(on) {
   enabled=!!on;
   wait=misses=0;
   if (!enabled) return restore();
-  const previous=mode;
   preferences();
-  if (previous!==mode) { clocks=[]; bars=null; rescan=0; lastAuto=null; source=''; }
+  scanIn=0;
   if (target) target.applied=null;
   tick();
 }
