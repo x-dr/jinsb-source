@@ -30,7 +30,9 @@ const view=(name,x,w)=>({
   convertRect_toView_:()=>[x,24,w,16],bounds:()=>[0,0,w,16]
 });
 const battery={...view('Battery',350,26),chargePercent:()=>percent/100,isDescendantOfView_:()=>true};
-const signal=view('CellularSignal',270,20);
+let forbidden=0;
+const signal={...view('DualCellularSignal',270,20),
+  respondsToSelector_:()=>true,activeColor(){forbidden++;throw Error('no activeColor on dual');}};
 const badge={...view('CellularType',302,20),accessibilityLabel:()=>native};
 const wifi=view('WifiSignal',303,18);
 const bar={window:()=>true,currentData:()=>data,bounds:()=>[0,0,402,64],
@@ -89,3 +91,13 @@ batteryState=1;check('5G');
 assert.equal(percentHidden,true);
 assert.ok(hiddenFrame===foreground);
 console.log('Percentage text stays fixed across plug/unplug, including 100%.');
+const tintViews=ctx.findSignals(bar);
+assert.ok(tintViews.some(s=>s.dual && s.v===signal));
+const single={kind:'cell',v:{respondsToSelector_:s=>s==='activeColor',activeColor:()=>13}};
+const missing={kind:'wifi',v:{respondsToSelector_:()=>false,activeColor(){forbidden++;}}};
+const clock={kind:'type',v:{text:()=>'13:42',isHidden:()=>false,textColor:()=>14}};
+assert.equal(ctx.statusTint(bar,[...tintViews,missing,single]),13);
+assert.equal(ctx.statusTint(bar,[...tintViews,single,clock]),14);
+assert.equal(ctx.statusTint({foregroundColor:()=>15},[clock]),15);
+assert.equal(forbidden,0);
+console.log('DuoBar: unsupported activeColor skipped, bar/clock/single-line colors preserved.');

@@ -13,7 +13,7 @@ function edit(before,after){
   if(js.split(before).length!==2) throw Error('匹配失败 '+before);
   js=js.replace(before,()=>after);
 }
-const version='1.1.0.5';
+const version='1.1.0.6';
 edit("build = 'Capsule 1.1.0'", `build = 'Capsule Dual ${version}'`);
 edit('function settings() {',`let dualSIM=true, dots;
 function pixelPref(key,fallback,min,max) {
@@ -125,7 +125,32 @@ edit("if (kind==='type' && wifi>=0) continue;", "if ((kind==='type' || kind==='b
 edit("if (kind==='type') {",`if (kind==='badge') {
       badge=networkText(v) || badge;
     } else if (kind==='type') {`);
-edit("item.signals.find(s=>s.kind!=='type')", "item.signals.find(s=>s.kind==='wifi' || s.kind==='cell')");
+// STUIStatusBarDualCellularSignalView has no activeColor. Skip it before
+// messaging the bridge; catching a missing getter still logs a warning.
+edit('result.push({v,kind});', 'result.push({v,kind,dual:/DualCellularSignalView$/i.test(name)});');
+edit("function findSignals(bar) {", `function statusTint(bar,signals) {
+  const barColor=optional(bar,'foregroundColor');
+  if (barColor) return barColor;
+  for (const {v,kind} of signals) {
+    if (kind!=='type' || v.isHidden()) continue;
+    if (!/[0-9][:：.][0-9]{2}/.test(String(optional(v,'text')||''))) continue;
+    const color=optional(v,'textColor');
+    if (color) return color;
+  }
+  for (const {v,kind,dual} of signals) {
+    if (dual || (kind!=='wifi' && kind!=='cell')) continue;
+    try {
+      if (v.respondsToSelector_('activeColor')) {
+        const color=v.activeColor();
+        if (color) return color;
+      }
+    } catch (_) {}
+  }
+  return cls('UIColor').labelColor();
+}
+function findSignals(bar) {`);
+edit("optional(bar,'foregroundColor') || optional(item.signals.find(s=>s.kind!=='type')?.v,'activeColor') || cls('UIColor').labelColor()",
+     'statusTint(bar,item.signals)');
 edit(`  if (!radio && wifi<0) radio=cell>0?'LTE':'—';
   if (forceMobile) radio='LTE';
   if (radio==='LTE' && use4G) radio='4G';`,`  const nativeText=badge || radio;
@@ -221,13 +246,14 @@ const patched={
   prefs,script:js
 };
 const contrast={
-  id:'local.nethud.contrast',name:'NetHUD 网速对比度',version:'1.0.0',
+  id:'local.nethud.contrast',name:'NetHUD 网速对比度',version:'1.1.0',
   author:'x-dr',section:'Status Bar',
-  description:'给内置 NetHUD 的顶部单行网速加上对比底色，白色页面也能看清。请保留内置 NetHUD 开启。可独立使用，无需安装 DuoBar。',
+  description:'顶部网速跟随状态栏时间的黑白字色，默认透明底。读不到时间颜色时自动加底。需要开启内置 NetHUD 的顶部单行布局，可独立于 DuoBar 使用。',
   prefs:[
-    {key:'style',kind:'choice',title:'网速配色',default:'自动',options:['自动','白字深底','黑字浅底']},
+    {key:'style',kind:'choice',title:'网速配色',default:'自动',options:['自动','白字深底','黑字浅底','始终加底色']},
     {key:'opacity',kind:'slider',title:'底色不透明度（%）',min:60,max:100,step:2,default:72},
-    {kind:'note',title:'自动模式根据网速字色选择相反的底色。若切换应用时颜色闪动，可固定为白字深底。'},
+    {kind:'note',title:'自动模式跟随时间字色。时钟隐藏或字色冲突时，网速会暂时加上底色。'},
+    {kind:'note',title:'壁纸较花时可选「始终加底色」，沿用原版自动配色。透明时不透明度滑块不生效。'},
     {kind:'note',title:'请在内置 NetHUD 中设置顶部单行布局、字号和距顶部的距离。'}
   ],
   script:readFileSync(new URL('./nethud-contrast.js',import.meta.url),'utf8')
