@@ -1,7 +1,9 @@
 // Node.js 20+ 运行 node build-duobar-dual.mjs stable-en.json [--force] [--check] [--out path]
 // 输入为 Lober26 Community 的原始 stable-en.json。仅修改 Capsule 1.1.0，另收录独立的网速对比度插件。
 // https://loberjailed.github.io/Lober26-Source/stable-en.json
-import {readFileSync,writeFileSync} from 'node:fs';
+import {copyFileSync,existsSync,mkdirSync,readdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {dirname,join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {Script} from 'node:vm';
 import {createHash} from 'node:crypto';
 
@@ -920,10 +922,74 @@ const contrast={
   script:readFileSync(new URL('./nethud-contrast.js',import.meta.url),'utf8')
 };
 new Script(contrast.script);
+
+const ROOT=dirname(fileURLToPath(import.meta.url));
+const VALID_KINDS=new Set(['switch','slider','text','choice','note']);
+function loadCommunityTweaks() {
+  const dir=join(ROOT,'tweaks');
+  if (!existsSync(dir)) return {packages:[],icons:[]};
+  const loaded=[], icons=[];
+  for (const entry of readdirSync(dir,{withFileTypes:true})) {
+    if (!entry.isDirectory()) continue;
+    const folder=join(dir,entry.name);
+    const metaPath=join(folder,'package.json');
+    if (!existsSync(metaPath)) continue;
+    const meta=JSON.parse(readFileSync(metaPath,'utf8'));
+    const scriptFile=meta.script || 'tweak.js';
+    const script=readFileSync(join(folder,scriptFile),'utf8').replace(/\r\n/g,'\n');
+    for (const req of ['id','name','version']) {
+      if (!meta[req]) throw Error(entry.name+': package.json 缺少 '+req);
+    }
+    const verMatch=/^const VERSION = "([^"]+)"/m.exec(script);
+    if (verMatch && verMatch[1]!==meta.version) {
+      throw Error(`${entry.name}: tweak.js 版本为 ${verMatch[1]}，package.json 为 ${meta.version}`);
+    }
+    const prefs=(meta.prefs || []).map(orig=>{
+      const p={...orig};
+      if (!VALID_KINDS.has(p.kind) || (p.kind!=='note' && !p.key)) {
+        throw Error(entry.name+': 无效配置项 '+JSON.stringify(p));
+      }
+      if (typeof p.options==='string') {
+        const without=new Set(p.without || []);
+        delete p.without;
+        const tableRe=new RegExp(`^const ${p.options} = \\{\\n([\\s\\S]*?)^\\};`,'m');
+        const tableMatch=tableRe.exec(script);
+        if (!tableMatch) throw Error(`${entry.name}: 未找到选项表 ${p.options}`);
+        const keys=[...tableMatch[1].matchAll(/^ {2}"([^"]+)": /gm)].map(m=>m[1]).filter(k=>!without.has(k));
+        p.options=['None',...keys];
+      }
+      return p;
+    });
+    new Script(script);
+    const outPkg={
+      id:meta.id,
+      name:meta.name,
+      version:meta.version,
+      author:meta.author,
+      section:meta.section,
+      description:meta.description
+    };
+    if (meta.only) outPkg.only=meta.only;
+    if (meta.app) outPkg.app=meta.app;
+    const iconSrc=join(folder,'icon.png');
+    if (existsSync(iconSrc)) {
+      const iconRel=`icons/${meta.id}.png`;
+      outPkg.icon=iconRel;
+      icons.push({src:iconSrc,dst:join(ROOT,iconRel),rel:iconRel});
+    }
+    outPkg.prefs=prefs;
+    outPkg.script=script;
+    loaded.push(outPkg);
+  }
+  loaded.sort((a,b)=>a.name.localeCompare(b.name,'en'));
+  return {packages:loaded,icons};
+}
+
+const community=loadCommunityTweaks();
 const out={
   name:'jinsb 插件合集',
-  description:'自用 jinsb 状态栏插件合集，包含 DuoBar 双卡胶囊与 NetHUD 网速对比度，可按需分别安装。',
-  packages:[patched,contrast]
+  description:'jinsb 状态栏与系统插件合集，收录 DuoBar 双卡胶囊、NetHUD 网速对比度，以及 Bounce It!、FaceSkip、PullOver Pro、Triggr Lite（来自 Jond_ie），可按需分别安装。',
+  packages:[patched,contrast,...community.packages]
 };
 const serialized=JSON.stringify(out,null,2)+'\n';
 const targets=customOut ? [outputPath] : [outputPath,'duobar-dual.json'];
@@ -932,10 +998,21 @@ if (checkOnly) {
     const existing=readFileSync(file,'utf8');
     if (existing!==serialized) throw Error(file+' 与构建产物不一致，请运行构建脚本更新。');
   }
-  console.log('校验通过：'+targets.join('、')+' 与源码一致');
+  if (!customOut) {
+    for (const ic of community.icons) {
+      if (!existsSync(ic.dst) || !readFileSync(ic.src).equals(readFileSync(ic.dst))) {
+        throw Error(ic.rel+' 图标与源码不一致，请运行构建脚本更新。');
+      }
+    }
+  }
+  console.log('校验通过：'+targets.join('、')+'（共 '+out.packages.length+' 个插件）与源码一致');
 } else {
+  if (!customOut && community.icons.length) {
+    mkdirSync(join(ROOT,'icons'),{recursive:true});
+    for (const ic of community.icons) copyFileSync(ic.src,ic.dst);
+  }
   for (const file of targets) {
     writeFileSync(file,serialized,force ? undefined : {flag:'wx'});
   }
-  console.log('已生成 '+targets.join('、'));
+  console.log('已生成 '+targets.join('、')+'（共 '+out.packages.length+' 个插件）');
 }

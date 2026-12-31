@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>jinsb 插件合集</title>
-  <meta name="description" content="自用 jinsb 状态栏插件合集，包含 DuoBar 双卡胶囊与 NetHUD 网速对比度，可按需分别安装。">
+  <meta name="description" content="jinsb 状态栏与系统插件合集，收录 DuoBar 双卡胶囊、NetHUD 网速对比度，以及 Bounce It!、FaceSkip、PullOver Pro、Triggr Lite（来自 Jond_ie），可按需分别安装。">
   <style>
     :root {
       color-scheme: light dark;
@@ -167,6 +167,7 @@
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
+      text-decoration: none;
     }
 
     .hint {
@@ -186,12 +187,33 @@
       gap: 12px;
     }
 
+    .plugin-card {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .plugin-icon {
+      flex: 0 0 44px;
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .plugin-body {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
     .plugin-head {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
       gap: 12px;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
 
     .plugin-name {
@@ -213,9 +235,10 @@
     }
 
     .plugin-meta {
-      margin: 0 0 8px;
+      margin: 0 0 6px;
       font-size: 12px;
       color: var(--muted);
+      word-break: break-word;
     }
 
     .plugin-desc {
@@ -236,6 +259,8 @@
       text-align: center;
       font-size: 13px;
       color: var(--muted);
+      display: grid;
+      gap: 6px;
     }
 
     footer a {
@@ -250,7 +275,7 @@
     <header>
       <span class="badge">jinsb 正式插件源</span>
       <h1 id="repo-name">jinsb 插件合集</h1>
-      <p id="repo-desc" class="subtitle">自用 jinsb 状态栏插件合集，包含 DuoBar 双卡胶囊与 NetHUD 网速对比度，可按需分别安装。</p>
+      <p id="repo-desc" class="subtitle">jinsb 状态栏与系统插件合集，收录 DuoBar 双卡胶囊、NetHUD 网速对比度，以及 Bounce It!、FaceSkip、PullOver Pro、Triggr Lite（来自 Jond_ie），可按需分别安装。</p>
     </header>
 
     <section aria-labelledby="subscribe-heading">
@@ -259,7 +284,7 @@
         <div class="url-row">
           <code id="source-url" class="url-box">https://x-dr.github.io/jinsb-source/source.json</code>
           <button type="button" class="btn" id="copy-main" data-copy="https://x-dr.github.io/jinsb-source/source.json">复制源地址</button>
-          <a class="btn btn-secondary" href="./source.json" style="text-decoration:none;">查看 JSON</a>
+          <a class="btn btn-secondary" href="./source.json">查看 JSON</a>
         </div>
         <p class="status" id="copy-status" role="status" aria-live="polite"></p>
         <p class="hint">
@@ -271,29 +296,78 @@
     </section>
 
     <section aria-labelledby="plugins-heading">
-      <h2 id="plugins-heading">收录插件</h2>
+      <h2 id="plugins-heading">收录插件（6）</h2>
       <div id="plugins" class="plugin-list">
-        <article class="card">
-          <div class="plugin-head">
-            <h3 class="plugin-name">DuoBar 双卡胶囊</h3>
-            <span class="plugin-ver">v1.2.4</span>
+        <article class="card plugin-card">
+          <div class="plugin-body">
+            <div class="plugin-head">
+              <h3 class="plugin-name">DuoBar 双卡胶囊</h3>
+              <span class="plugin-ver">v1.2.4</span>
+            </div>
+            <p class="plugin-meta">Status Bar · local.duobar.capsule.dualsim · Lober26（原作） / 非官方修改版</p>
+            <p class="plugin-desc">在状态栏胶囊中显示电量、双卡信号和 Wi-Fi 或蜂窝网络类型。分层图像缓存、Wi-Fi 增量快路径、自动跳过隐藏状态栏与低开销 1s 刷新，支持紧跟灵动岛 / 右侧居中 / 靠右对齐、副卡蜂窝数据识别与低电量模式黄环。</p>
           </div>
-          <p class="plugin-meta">ID: local.duobar.capsule.dualsim · Lober26（原作） / 非官方修改版</p>
-          <p class="plugin-desc">在状态栏胶囊中显示电量、双卡信号和 Wi-Fi 或蜂窝网络类型。分层图像缓存、Wi-Fi 增量快路径、自动跳过隐藏状态栏与低开销 1s 刷新，支持紧跟灵动岛 / 右侧居中 / 靠右对齐、副卡蜂窝数据识别与低电量模式黄环。</p>
         </article>
-        <article class="card">
-          <div class="plugin-head">
-            <h3 class="plugin-name">NetHUD 网速对比度</h3>
-            <span class="plugin-ver">v1.3.2</span>
+        <article class="card plugin-card">
+          <div class="plugin-body">
+            <div class="plugin-head">
+              <h3 class="plugin-name">NetHUD 网速对比度</h3>
+              <span class="plugin-ver">v1.3.2</span>
+            </div>
+            <p class="plugin-meta">Status Bar · local.nethud.contrast · x-dr</p>
+            <p class="plugin-desc">按网速文字颜色搭配半透明底色，低开销 1s 节拍与按需重绘，支持最低 20% 不透明度、动态深浅色自适应与稳定态低频扫描。只使用内置 NetHUD 的顶部单行布局，无需安装 DuoBar。</p>
           </div>
-          <p class="plugin-meta">ID: local.nethud.contrast · x-dr</p>
-          <p class="plugin-desc">按网速文字颜色搭配半透明底色，低开销 1s 节拍与按需重绘，支持最低 20% 不透明度、动态深浅色自适应与稳定态低频扫描。只使用内置 NetHUD 的顶部单行布局，无需安装 DuoBar。</p>
+        </article>
+        <article class="card plugin-card">
+          <img class="plugin-icon" src="./icons/com.johndie.bounceit.png" alt="" width="44" height="44" loading="lazy">
+          <div class="plugin-body">
+            <div class="plugin-head">
+              <h3 class="plugin-name">Bounce It!</h3>
+              <span class="plugin-ver">v1.0.1</span>
+            </div>
+            <p class="plugin-meta">Home Screen · com.johndie.bounceit · Jake James, Jond_ie</p>
+            <p class="plugin-desc">Apps bounce as they open and close.</p>
+          </div>
+        </article>
+        <article class="card plugin-card">
+          <img class="plugin-icon" src="./icons/com.johndie.faceskip.png" alt="" width="44" height="44" loading="lazy">
+          <div class="plugin-body">
+            <div class="plugin-head">
+              <h3 class="plugin-name">FaceSkip</h3>
+              <span class="plugin-ver">v1.0.0</span>
+            </div>
+            <p class="plugin-meta">Lock Screen · com.johndie.faceskip · Jond_ie</p>
+            <p class="plugin-desc">Face ID opens the phone without a swipe.</p>
+          </div>
+        </article>
+        <article class="card plugin-card">
+          <img class="plugin-icon" src="./icons/com.johndie.pulloverpro.png" alt="" width="44" height="44" loading="lazy">
+          <div class="plugin-body">
+            <div class="plugin-head">
+              <h3 class="plugin-name">PullOver Pro</h3>
+              <span class="plugin-ver">v1.0.8</span>
+            </div>
+            <p class="plugin-meta">System · com.johndie.pulloverpro · c1d3r, Jond_ie</p>
+            <p class="plugin-desc">Pull an app over the one you are using, from a handle at the edge of the screen.</p>
+          </div>
+        </article>
+        <article class="card plugin-card">
+          <img class="plugin-icon" src="./icons/com.johndie.triggrlite.png" alt="" width="44" height="44" loading="lazy">
+          <div class="plugin-body">
+            <div class="plugin-head">
+              <h3 class="plugin-name">Triggr Lite</h3>
+              <span class="plugin-ver">v1.0.6</span>
+            </div>
+            <p class="plugin-meta">System · com.johndie.triggrlite · Jond_ie</p>
+            <p class="plugin-desc">Assign actions to the Action, lock and volume buttons.</p>
+          </div>
         </article>
       </div>
     </section>
 
     <footer>
-      <a href="https://github.com/x-dr/jinsb-source">GitHub 仓库</a>
+      <div><a href="https://github.com/x-dr/jinsb-source">GitHub 仓库</a></div>
+      <div>Bounce It! / FaceSkip / PullOver Pro / Triggr Lite 合并自 <a href="https://github.com/Jond-ie/jinsb-repo">Jond-ie/jinsb-repo</a>（GPL-3.0）</div>
     </footer>
   </main>
 
@@ -331,11 +405,25 @@
           document.title = data.name;
         }
         if (data.description) document.getElementById('repo-desc').textContent = data.description;
+        document.getElementById('plugins-heading').textContent = '收录插件（' + data.packages.length + '）';
         const list = document.getElementById('plugins');
         list.replaceChildren();
         for (const pkg of data.packages) {
           const card = document.createElement('article');
-          card.className = 'card';
+          card.className = 'card plugin-card';
+          if (pkg.icon) {
+            const img = document.createElement('img');
+            img.className = 'plugin-icon';
+            img.src = './' + pkg.icon;
+            img.alt = '';
+            img.width = 44;
+            img.height = 44;
+            img.loading = 'lazy';
+            card.append(img);
+          }
+          const body = document.createElement('div');
+          body.className = 'plugin-body';
+
           const head = document.createElement('div');
           head.className = 'plugin-head';
           const name = document.createElement('h3');
@@ -348,13 +436,14 @@
 
           const meta = document.createElement('p');
           meta.className = 'plugin-meta';
-          meta.textContent = 'ID: ' + pkg.id + (pkg.author ? ' · ' + pkg.author : '');
+          meta.textContent = [pkg.section, pkg.id, pkg.author].filter(Boolean).join(' · ');
 
           const desc = document.createElement('p');
           desc.className = 'plugin-desc';
           desc.textContent = pkg.description || '';
 
-          card.append(head, meta, desc);
+          body.append(head, meta, desc);
+          card.append(body);
           list.append(card);
         }
       })

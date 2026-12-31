@@ -2,12 +2,12 @@
   "name": "jinsb-source",
   "version": "1.2.4",
   "private": true,
-  "description": "jinsb 插件合集：DuoBar 双卡胶囊与 NetHUD 网速对比度正式插件源",
+  "description": "jinsb 插件合集：DuoBar 双卡胶囊、NetHUD 网速对比度与 Jond_ie 插件合集正式源",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "test": "node test-charging.cjs && node test-dots.cjs && node test-radio.cjs && node test-nethud.cjs",
+    "test": "node test-charging.cjs && node test-dots.cjs && node test-radio.cjs && node test-nethud.cjs && node tests/BounceIt.test.js && node tests/FaceSkip.test.js && node tests/PullOverPro.test.js && node tests/TriggrLite.test.js",
     "build": "node build-duobar-dual.mjs stable-en.json --force",
     "check": "node build-duobar-dual.mjs stable-en.json --check"
   }

@@ -1,0 +1,24 @@
+{
+  "id": "com.johndie.pulloverpro",
+  "name": "PullOver Pro",
+  "version": "1.0.8",
+  "author": "c1d3r, Jond_ie",
+  "section": "System",
+  "description": "Pull an app over the one you are using, from a handle at the edge of the screen.",
+  "only": "bar",
+  "prefs": [
+    { "key": "style", "title": "QuickSwitch shows", "kind": "choice", "default": "Recent apps", "options": ["Recent apps", "Favorites"] },
+    { "key": "recentApps", "title": "Number of recent apps", "kind": "slider", "default": 5, "min": 1, "max": 10, "step": 1 },
+    { "key": "favorites", "title": "Favorites", "kind": "text", "default": "com.apple.MobileSMS, com.apple.mobilesafari" },
+    { "kind": "note", "title": "Hold the handle, slide to an app and let go to pull it over. Drag it to the middle of the screen to open it full screen. Favorites are bundle identifiers with commas between them." },
+    { "key": "quickSwitchScale", "title": "Zoom under your finger", "kind": "slider", "default": 1.75, "min": 1, "max": 2.5, "step": 0.25 },
+    { "key": "hideLabels", "title": "Hide labels", "kind": "switch", "default": false },
+    { "key": "leftHanded", "title": "Left-handed", "kind": "switch", "default": false },
+    { "key": "darkHandle", "title": "Dark handle", "kind": "switch", "default": false },
+    { "key": "closeOnHome", "title": "Close when going home", "kind": "switch", "default": true },
+    { "key": "hideInLandscape", "title": "Hide in landscape", "kind": "switch", "default": true },
+    { "key": "haptics", "title": "Haptic feedback", "kind": "switch", "default": true },
+    { "key": "autoNub", "title": "Shrink the handle when idle", "kind": "switch", "default": false },
+    { "key": "autoNubTime", "title": "Shrink after (s)", "kind": "slider", "default": 5, "min": 1, "max": 30, "step": 1 }
+  ]
+}
