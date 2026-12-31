@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>jinsb 插件合集</title>
+  <link rel="icon" type="image/png" href="./icons/source.png">
+  <link rel="apple-touch-icon" href="./icons/source.png">
   <meta name="description" content="jinsb 状态栏与系统插件合集，收录 DuoBar 双卡胶囊、NetHUD 网速对比度，以及 Bounce It!、FaceSkip、PullOver Pro、Triggr Lite（来自 Jond_ie），可按需分别安装。">
   <style>
     :root {
@@ -80,6 +82,17 @@
       margin-bottom: 28px;
     }
 
+    .source-heading {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 10px;
+    }
+
+    .source-heading img {
+      border-radius: 22%;
+    }
+
     .badge {
       display: inline-block;
       font-size: 12px;
@@ -90,12 +103,12 @@
       background: var(--surface);
       color: var(--accent);
       border: 1px solid var(--border);
-      margin-bottom: 10px;
+      margin-bottom: 4px;
     }
 
     h1 {
-      margin: 0 0 8px;
-      font-size: 28px;
+      margin: 0;
+      font-size: clamp(23px, 7vw, 28px);
       font-weight: 700;
       letter-spacing: -0.02em;
     }
@@ -273,8 +286,13 @@
 <body>
   <main>
     <header>
-      <span class="badge">jinsb 正式插件源</span>
-      <h1 id="repo-name">jinsb 插件合集</h1>
+      <div class="source-heading">
+        <img src="./icons/source.png" alt="" width="68" height="68">
+        <div>
+          <span class="badge">jinsb 正式插件源</span>
+          <h1 id="repo-name">jinsb 插件合集</h1>
+        </div>
+      </div>
       <p id="repo-desc" class="subtitle">jinsb 状态栏与系统插件合集，收录 DuoBar 双卡胶囊、NetHUD 网速对比度，以及 Bounce It!、FaceSkip、PullOver Pro、Triggr Lite（来自 Jond_ie），可按需分别安装。</p>
     </header>
 
@@ -299,6 +317,7 @@
       <h2 id="plugins-heading">收录插件（6）</h2>
       <div id="plugins" class="plugin-list">
         <article class="card plugin-card">
+          <img class="plugin-icon" src="./icons/local.duobar.capsule.dualsim.png" alt="" width="44" height="44" loading="lazy">
           <div class="plugin-body">
             <div class="plugin-head">
               <h3 class="plugin-name">DuoBar 双卡胶囊</h3>
@@ -309,6 +328,7 @@
           </div>
         </article>
         <article class="card plugin-card">
+          <img class="plugin-icon" src="./icons/local.nethud.contrast.png" alt="" width="44" height="44" loading="lazy">
           <div class="plugin-body">
             <div class="plugin-head">
               <h3 class="plugin-name">NetHUD 网速对比度</h3>

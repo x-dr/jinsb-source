@@ -903,12 +903,14 @@ const prefs=[
 ];
 const patched={
   ...pkg,id:'local.duobar.capsule.dualsim',name:'DuoBar 双卡胶囊',version,
+  icon:'icons/local.duobar.capsule.dualsim.png',
   author:'Lober26（原作） / 非官方修改版',
   description:'在状态栏胶囊中显示电量、双卡信号和 Wi-Fi 或蜂窝网络类型。分层图像缓存、自动跳过隐藏状态栏与低开销 1s 刷新，支持紧跟灵动岛 / 右侧居中 / 靠右对齐、副卡蜂窝数据识别与低电量模式黄环。启用前请关闭原版 DuoBar Ring 和 Capsule。',
   prefs,script:js
 };
 const contrast={
   id:'local.nethud.contrast',name:'NetHUD 网速对比度',version:nethudVersion,
+  icon:'icons/local.nethud.contrast.png',
   author:'x-dr',section:'Status Bar',
   description:'按网速文字颜色搭配半透明底色，低开销 1s 节拍，支持最低 20% 不透明度、动态深浅色自适应与稳定态低频扫描。只使用内置 NetHUD 的顶部单行布局，无需安装 DuoBar。',
   prefs:[
@@ -988,9 +990,14 @@ function loadCommunityTweaks() {
 const community=loadCommunityTweaks();
 const out={
   name:'jinsb 插件合集',
+  icon:'icons/source.png',
   description:'jinsb 状态栏与系统插件合集，收录 DuoBar 双卡胶囊、NetHUD 网速对比度，以及 Bounce It!、FaceSkip、PullOver Pro、Triggr Lite（来自 Jond_ie），可按需分别安装。',
   packages:[patched,contrast,...community.packages]
 };
+// Maintained here directly. Community icons are copied from tweaks/ below.
+for (const {icon} of [out,patched,contrast]) {
+  if (!existsSync(join(ROOT,icon))) throw Error('缺少图标 '+icon);
+}
 const serialized=JSON.stringify(out,null,2)+'\n';
 const targets=customOut ? [outputPath] : [outputPath,'duobar-dual.json'];
 if (checkOnly) {
