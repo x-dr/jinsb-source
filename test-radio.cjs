@@ -2,13 +2,14 @@
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const pkg=require('./duobar-dual.json').packages[0];
-let as4G=false,settingsChanged;
-const dotPrefs={};
+let as4G=false,settingsChanged,fastTick;
+const extraPrefs={};
 const noop=()=>{};
+const RED={id:'red'}, GREEN={id:'green'}, YELLOW={id:'yellow'}, LABEL={id:'label'};
 const ctx=vm.createContext({
-  hook:()=>false,views:()=>[],pref:key=>key==='use4G'?as4G:dotPrefs[key],
-  onPrefs:fn=>settingsChanged=fn,onSwitch:noop,every:noop,log:noop,
-  cls:()=>({systemRedColor:noop,systemGreenColor:noop,labelColor:noop})
+  hook:()=>false,views:()=>[],pref:key=>key==='use4G'?as4G:extraPrefs[key],
+  onPrefs:fn=>settingsChanged=fn,onSwitch:noop,every:(dt,fn)=>{assert.equal(dt,.4);fastTick=fn},log:noop,
+  cls:()=>({systemRedColor:()=>RED,systemGreenColor:()=>GREEN,systemYellowColor:()=>YELLOW,labelColor:()=>LABEL})
 });
 vm.runInContext(pkg.script,ctx);
 assert.equal(ctx.networkText({text:()=>'\u200e5G ＋'}),'5G+');
@@ -19,29 +20,51 @@ assert.equal(ctx.networkText({text:()=>'12:59'}),'');
 assert.equal(ctx.networkText({text:()=>{throw Error('no selector')}}),'');
 assert.equal(ctx.mobileLabel('',10,0,false),'—');
 assert.equal(ctx.mobileLabel('',9,-1,true),'—');
-let primary=10,secondary=9,hasWifi=false,native='',last='',mobile=false;
-const line=(getType)=>({type:getType,displayValue:()=>4,isEnabled:()=>getType()!==-1});
-let batteryState=0, percent=57, chargeText, percentHidden, foreground;
-const data={mainBatteryEntry:()=>({state:()=>batteryState}),cellularEntry:()=>line(()=>primary),secondaryCellularEntry:()=>line(()=>secondary),
-  wifiEntry:()=>({isEnabled:()=>hasWifi,displayValue:()=>3})};
+assert.equal(ctx.mobileLabel('',6,3,false),'LTE');
+assert.equal(ctx.mobileLabel('',3,3,false),'E');
+
+let primary=10,secondary=9,primaryBars=4,secondaryBars=4,hasWifi=false,wifiBars=3,native='',last='',mobile=false;
+let cellularMissing=false, lowPower=false, barFg=null;
+const line=(getType,getBars)=>({type:getType,displayValue:getBars,isEnabled:()=>getType()!==-1});
+let batteryState=0, percent=57, chargeText, percentHidden, foreground, ringTint;
+const data={
+  mainBatteryEntry:()=>({state:()=>batteryState,saverModeActive:()=>false,respondsToSelector_:s=>s==='saverModeActive'}),
+  cellularEntry:()=>cellularMissing?null:line(()=>primary,()=>primaryBars),
+  secondaryCellularEntry:()=>cellularMissing?null:line(()=>secondary,()=>secondaryBars),
+  wifiEntry:()=>({isEnabled:()=>hasWifi,displayValue:()=>wifiBars})
+};
 const view=(name,x,w)=>({
   toString:()=>'<STUIStatusBar'+name+'View: 0x00>',window:()=>true,
   isEqual_(v){return v===this},isHidden(){return !!this.hidden},setHidden_(h){this.hidden=h},
   convertRect_toView_:()=>[x,24,w,16],bounds:()=>[0,0,w,16]
 });
-const battery={...view('Battery',350,26),chargePercent:()=>percent/100,isDescendantOfView_:()=>true};
+const battery={...view('Battery',350,26),chargePercent:()=>percent/100,isDescendantOfView_:()=>true,
+  respondsToSelector_:s=>s==='saverModeActive',saverModeActive:()=>lowPower};
 let forbidden=0;
 const signal={...view('DualCellularSignal',270,20),
   respondsToSelector_:()=>true,activeColor(){forbidden++;throw Error('no activeColor on dual');}};
 const badge={...view('CellularType',302,20),accessibilityLabel:()=>native};
+let includeBadge=true;
 const wifi=view('WifiSignal',303,18);
-const bar={window:()=>true,currentData:()=>data,bounds:()=>[0,0,402,64],
-  subviews:()=>[signal,hasWifi?wifi:badge],isHidden:()=>false,viewWithTag_:()=>null};
+let clockColor={id:'dark',isEqual_(o){return o?.id===this.id}};
+const clockView={...view('String',54,40),text:()=>'14:19',textColor:()=>clockColor};
+const bar={window:()=>true,currentData:()=>data,bounds:()=>[0,0,402,64],foregroundColor:()=>barFg,
+  subviews:()=>[clockView,signal,...(hasWifi?[wifi]:(includeBadge?[badge]:[]))],
+  isHidden:()=>false,viewWithTag_:()=>null};
 const img={setTintColor_:noop,setImage_:noop,image:()=>true};
-const ui={images:[{...img,setImage_:v=>foreground=v},img],panel:{isDescendantOfView_:()=>true},
+let imageDecodes=0;
+const whenGoneCalls=new Map();
+const ui={
+  images:[{...img,setImage_:v=>foreground=v},{...img,setTintColor_:c=>ringTint=c}],
+  panel:{isDescendantOfView_:()=>true},
   network:{setCenter_:noop,setText_:s=>last=s,setAlpha_:v=>mobile=!!v,setTextColor_:noop},
-  label:{setText_:s=>chargeText=s,setHidden_:b=>percentHidden=b,setTextColor_:noop},wireless:{...img,setAlpha_:noop}};
-Object.assign(ctx,{whenGone:noop,makePanel:()=>ui,position:noop,image:x=>x});
+  label:{setText_:s=>chargeText=s,setHidden_:b=>percentHidden=b,setTextColor_:noop},
+  wireless:{...img,setAlpha_:noop}
+};
+Object.assign(ctx,{
+  whenGone:(v)=>{whenGoneCalls.set(v,(whenGoneCalls.get(v)||0)+1);},
+  makePanel:()=>ui,position:noop,image:x=>{imageDecodes++;return x;}
+});
 const item={bar,battery,hidden:new Set()};
 function check(label){
   ctx.update(item);
@@ -57,14 +80,65 @@ native='';primary=-1;check('5G');
 hasWifi=true;check('Wi-Fi');assert.equal(badge.hidden,false);
 hasWifi=false;primary=10;check('5G');
 primary=null;check('—');
-console.log('Radio checks passed, including 10 consecutive status bar updates.');
+
+// Dual-SIM where SIM 1 is voice-only (type 0) and SIM 2 handles cellular data (5G/LTE).
+primary=0;secondary=10;primaryBars=4;secondaryBars=3;check('5G');
+primaryBars=0;secondaryBars=3;check('5G'); // SIM 1 no service, SIM 2 still provides 5G
+primary=0;secondary=8;as4G=true;settingsChanged();check('4G');
+primary=0;secondary=0;check('—');
+primaryBars=4;secondaryBars=4;as4G=false;settingsChanged();
+console.log('Radio checks passed, including dual-SIM secondary data line fallback.');
+
+// No Service (0 bars, badge not mounted yet) -> Service recovers (badge mounts and gets hidden).
+primary=10;primaryBars=0;secondary=-1;includeBadge=false;badge.hidden=false;
+check('—');
+primaryBars=4;includeBadge=true;native='5G';
+check('5G');
+assert.equal(badge.hidden,true);
+native='';secondary=9;secondaryBars=4;
+console.log('Rescan hides late-mounting native cellular badge after No Service recovery.');
+
+// Airplane mode + Wi-Fi with missing cellularEntry stays mounted.
+hasWifi=true;cellularMissing=true;
+check('Wi-Fi');
+cellularMissing=false;hasWifi=false;
+console.log('Airplane mode with Wi-Fi stays mounted when cellularEntry is null.');
+
+// Low Power Mode turns the progress ring yellow even while charging or <=20%.
+percent=18;batteryState=0;lowPower=false;check('5G');assert.equal(ringTint,RED);
+lowPower=true;check('5G');assert.equal(ringTint,YELLOW);
+batteryState=1;check('5G');assert.equal(ringTint,YELLOW);
+lowPower=false;check('5G');assert.equal(ringTint,GREEN);
+batteryState=0;percent=57;check('5G');assert.equal(ringTint,GREEN);
+console.log('Low Power Mode yellow ring verified.');
+
+// Independent layer caches: radio-only switches decode 0 PNGs, and bar flicker hits LRU cache.
+primary=10;check('5G');
+const beforeRadio=imageDecodes;
+primary=9;check('LTE');
+as4G=true;settingsChanged();check('4G');
+as4G=false;settingsChanged();check('LTE');
+assert.equal(imageDecodes,beforeRadio);
+// Flicker cell2 between 4 and 1: first unseen state decodes ink once, repeat hits LRU with 0 decodes.
+secondaryBars=1;check('LTE');
+const afterFirstFlicker=imageDecodes;
+assert.equal(afterFirstFlicker,beforeRadio+1);
+secondaryBars=4;check('LTE');
+secondaryBars=1;check('LTE');
+secondaryBars=4;check('LTE');
+assert.equal(imageDecodes,afterFirstFlicker);
+console.log('Layered LRU image cache skips redundant PNG decodes on radio switches and bar flicker.');
+
+// Repeated Wi-Fi <-> Cellular toggles must not register duplicate whenGone callbacks.
+for (let i=0;i<5;i++) { hasWifi=true; check('Wi-Fi'); hasWifi=false; check('LTE'); }
+for (const count of whenGoneCalls.values()) assert.equal(count,1);
+console.log('whenGone cleanup callbacks are registered at most once per native view.');
 
 // Redraw a mounted indicator on slider changes with unchanged radio and battery.
-primary=10;
-check('5G');
+primary=10;check('5G');
 for(const [key,value] of [['dotDiameter',6],['dotGap',3],['dotShift',2]]) {
   const old=item.key;
-  dotPrefs[key]=value;
+  extraPrefs[key]=value;
   settingsChanged();
   check('5G');
   assert.notEqual(item.key,old);
@@ -85,19 +159,95 @@ for(const [level,wifiOn] of [[75,true],[100,false],[9,false]]){
   assert.ok(frames[1]===frames[2]);
   assert.ok(frames[3]===frames[0]);
 }
-dotPrefs.showPercent=false;settingsChanged();check('5G');
+extraPrefs.showPercent=false;settingsChanged();check('5G');
 const hiddenFrame=foreground;
 batteryState=1;check('5G');
 assert.equal(percentHidden,true);
+assert.ok(hiddenFrame!==foreground);
+batteryState=0;check('5G');
 assert.ok(hiddenFrame===foreground);
-console.log('Percentage text stays fixed across plug/unplug, including 100%.');
+extraPrefs.showPercent=true;settingsChanged();check('5G');
+console.log('Percentage text stays fixed across plug/unplug, and hidden-percent mode shows left bolt.');
+
+// 0.4s fast probe responds to charging, lowPower, cell2, radio type, and clock tint changes.
+vm.runInContext('items.push(item)',Object.assign(ctx,{item}));
+assert.equal(ctx.probeChanged(item),false);
+batteryState=1; assert.equal(ctx.probeChanged(item),true); fastTick(); assert.equal(item.charging,true);
+assert.equal(ctx.probeChanged(item),false);
+lowPower=true; assert.equal(ctx.probeChanged(item),true); fastTick(); assert.equal(item.lowPower,true);
+lowPower=false; batteryState=0; fastTick();
+secondaryBars=2; assert.equal(ctx.probeChanged(item),true); fastTick(); assert.equal(item.cell2,2);
+primary=8; assert.equal(ctx.probeChanged(item),true); fastTick(); assert.equal(item.type,8);
+clockColor={id:'light',isEqual_(o){return o?.id===this.id}};
+assert.equal(ctx.probeChanged(item),true); fastTick(); assert.equal(item.tint.id,'light');
+console.log('0.4s fast probe triggers immediate refresh on charging, lowPower, signal, type and tint.');
+
+// Right-aligned island avoidance (AutoLayout 3-constraint mode + group mode + widened offsetX).
+const posCtx=vm.createContext({
+  hook:()=>false,views:()=>[],pref:key=>extraPrefs[key],
+  onPrefs:noop,onSwitch:noop,every:noop,log:noop,
+  cls:()=>({systemRedColor:()=>RED,systemGreenColor:()=>GREEN,systemYellowColor:()=>YELLOW,labelColor:()=>LABEL})
+});
+vm.runInContext(pkg.script,posCtx);
+function mkAnchor(name){
+  const rule=(kind,target,c)=>({kind,target,constant:c,priority:1000,active:false,
+    setConstant_(v){this.constant=v},setPriority_(p){this.priority=p},setActive_(a){this.active=a}});
+  return {
+    name,
+    constraintEqualToAnchor_constant_(target,c){return rule('==',target,c)},
+    constraintEqualToAnchor_(target){return rule('==',target,0)},
+    constraintGreaterThanOrEqualToAnchor_constant_(target,c){return rule('>=',target,c)},
+    constraintLessThanOrEqualToAnchor_constant_(target,c){return rule('<=',target,c)},
+    constraintEqualToConstant_(c){return rule('=const',name,c)}
+  };
+}
+const guide={identifier:()=>'DynamicIslandAvoidance',layoutFrame:()=>[138,11,126,37],
+  rightAnchor:()=>'island.right',isEqual_(o){return o===this}};
+const posBar={
+  bounds:()=>[0,0,402,64],layoutGuides:()=>[guide],rightAnchor:()=>'bar.right',
+  addSubview_:noop,isEqual_(o){return o===this}
+};
+const posBattery={centerYAnchor:()=>'battery.centerY',isDescendantOfView_:()=>false};
+const panel={
+  center:[0,0],transform:null,tamic:true,
+  superview:()=>null,window:()=>true,isHidden:()=>false,layer:()=>null,
+  centerXAnchor:()=>mkAnchor('panel.cx'),centerYAnchor:()=>mkAnchor('panel.cy'),
+  widthAnchor:()=>mkAnchor('panel.w'),heightAnchor:()=>mkAnchor('panel.h'),
+  setTranslatesAutoresizingMaskIntoConstraints_(v){this.tamic=v},
+  setCenter_(c){this.center=c},setTransform_(t){this.transform=t}
+};
+const posItem={bar:posBar,battery:posBattery,ui:{panel},attached:false};
+extraPrefs.alignRight=true;extraPrefs.followIsland=true;extraPrefs.fixedX=false;extraPrefs.offsetX=0;extraPrefs.islandGap=6;
+posCtx.settings();
+posCtx.position(posItem,null,270,376,32,402,64);
+assert.equal(posItem.pin.alignRight,true);
+assert.equal(posItem.pin.x.kind,'==');
+assert.equal(posItem.pin.x.target,'bar.right');
+assert.equal(posItem.pin.x.constant,-55); // -24 - 31 + 0
+assert.equal(posItem.pin.avoid.kind,'>=');
+assert.equal(posItem.pin.avoid.target,'island.right');
+assert.equal(posItem.pin.avoid.constant,37); // 6 + 31
+assert.equal(posItem.pin.bound.kind,'<=');
+assert.equal(posItem.pin.bound.constant,-45); // -14 - 31
+assert.equal(panel.center[0],347); // 402 - 24 - 31
+// Classic followIsland (alignRight=false) allows offsetX up to +60.
+extraPrefs.alignRight=false;extraPrefs.offsetX=55;
+posCtx.settings();
+posCtx.position(posItem,null,270,376,32,402,64);
+assert.equal(posItem.pin.alignRight,false);
+assert.equal(posItem.pin.x.target,'island.right');
+assert.equal(posItem.pin.x.constant,92); // 6 + 31 + 55
+assert.equal(posItem.pin.avoid,null);
+console.log('Right-aligned island avoidance constraints and widened offsetX (-60..+60) verified.');
+
 const tintViews=ctx.findSignals(bar);
 assert.ok(tintViews.some(s=>s.dual && s.v===signal));
+const noClock=tintViews.filter(s=>s.v!==clockView);
 const single={kind:'cell',v:{respondsToSelector_:s=>s==='activeColor',activeColor:()=>13}};
 const missing={kind:'wifi',v:{respondsToSelector_:()=>false,activeColor(){forbidden++;}}};
 const clock={kind:'type',v:{text:()=>'13:42',isHidden:()=>false,textColor:()=>14}};
-assert.equal(ctx.statusTint(bar,[...tintViews,missing,single]),13);
-assert.equal(ctx.statusTint(bar,[...tintViews,single,clock]),14);
+assert.equal(ctx.statusTint(bar,[...noClock,missing,single]),13);
+assert.equal(ctx.statusTint(bar,[...noClock,single,clock]),14);
 assert.equal(ctx.statusTint({foregroundColor:()=>15},[clock]),15);
 assert.equal(forbidden,0);
 console.log('DuoBar: unsupported activeColor skipped, bar/clock/single-line colors preserved.');

@@ -1,0 +1,14 @@
+{
+  "name": "jinsb-source",
+  "version": "1.2.0",
+  "private": true,
+  "description": "DuoBar 双卡胶囊与 NetHUD 网速对比度 jinsb 插件源",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node test-charging.cjs && node test-dots.cjs && node test-radio.cjs && node test-nethud.cjs",
+    "build": "node build-duobar-dual.mjs stable-en.json --force",
+    "check": "node build-duobar-dual.mjs stable-en.json --check"
+  }
+}

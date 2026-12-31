@@ -1,0 +1,30 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate duobar-dual.json and script syntax
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const vm = require('node:vm');
+            const assert = require('node:assert/strict');
+            const pkg = JSON.parse(fs.readFileSync('duobar-dual.json', 'utf8'));
+            assert.ok(Array.isArray(pkg.packages) && pkg.packages.length === 2);
+            for (const p of pkg.packages) new vm.Script(p.script);
+            const nethud = pkg.packages.find(p => p.id === 'local.nethud.contrast');
+            assert.equal(nethud.script, fs.readFileSync('nethud-contrast.js', 'utf8'));
+            console.log('Manifest and script syntax check passed.');
+          "
+      - name: Run unit tests
+        run: npm test

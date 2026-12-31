@@ -19,7 +19,7 @@ function make(speed='↑ 0 B/s  ↓ 4.0 KB/s',level=1e8) {
   const layer={radius:0,clip:false,cornerRadius(){return this.radius},masksToBounds(){return this.clip},
     setCornerRadius_(v){this.radius=v},setMasksToBounds_(v){this.clip=v}};
   const label={speed,fg:color(1),bg:null,lines:1,align:1,writes:0,x:163,y:2,width:76,hidden:false,
-    opaque:true,clears:false,redraws:0,
+    opaque:true,clears:false,redraws:0,uiStyle:null,
     isOpaque(){return this.opaque},setOpaque_(v){this.opaque=v},
     clearsContextBeforeDrawing(){return this.clears},setClearsContextBeforeDrawing_(v){this.clears=v},
     setNeedsDisplay(){this.redraws++},
@@ -30,7 +30,10 @@ function make(speed='↑ 0 B/s  ↓ 4.0 KB/s',level=1e8) {
     numberOfLines(){return this.lines},textAlignment(){return this.align},
     isKindOfClass_:t=>t==='UILabel',textColor(){return this.fg},backgroundColor(){return this.bg},
     setTextColor_(v){this.fg=v;this.writes++},setBackgroundColor_(v){if(!v)throw Error('nil background');this.bg=v;this.writes++},
-    traitCollection:()=>({})};
+    traitCollection(){return this.uiStyle===null ? {} : {
+      respondsToSelector_:s=>s==='userInterfaceStyle',
+      userInterfaceStyle:()=>this.uiStyle
+    }}};
   const root={isUserInteractionEnabled:()=>false,subviews:()=>[label],isHidden:()=>false,alpha:()=>1};
   const win={isHidden(){return !!this.hidden},windowLevel:()=>level,isEqual_:o=>o===win,
     alpha:()=>1,scene,windowScene(){return this.scene},frame:()=>[0,0,402,874],
@@ -69,24 +72,42 @@ prefs.style='黑字浅底';prefs.opacity=84;changed();check(a,0,.84);
 a.label.fg=color(1);tick();check(a,0,.84);
 toggle(false);restored(a);assert.equal(a.label.fg.v,1);
 tick();restored(a);
-prefs.style='白字深底';prefs.opacity=-1;a.label.fg=color(0);toggle(true);check(a,1,.6);
+prefs.style='白字深底';prefs.opacity=-1;a.label.fg=color(0);toggle(true);check(a,1,.2);
+prefs.opacity=34;changed();check(a,1,.34);
 prefs.opacity=101;changed();check(a,1,1);
 a.win.hidden=true;tick();restored(a);assert.equal(a.label.fg.v,0);
 fallback=true;const b=make();windows=[b.win];tick();tick();check(b,1,1);
 b.label.speed='Not a speed';tick();restored(b);
 prefs.style='自动';prefs.opacity=72;
-const c=make();c.label.fg={isEqual_:()=>false,resolvedColorWithTraitCollection_:()=>color(0)};
-const dynamic=c.label.fg;windows=[c.win];changed();check(c,0);
+const c=make();c.label.uiStyle=1;
+const dynamic={
+  isEqual_:()=>false,
+  resolvedColorWithTraitCollection_:tc=>color(tc.userInterfaceStyle?.()===2 ? 1 : 0)
+};
+c.label.fg=dynamic;windows=[c.win];changed();check(c,0);
+// Dynamic semantic color follows system traitCollection flips without NetHUD re-setting textColor.
+c.label.uiStyle=2;tick();check(c,1);
+c.label.uiStyle=1;tick();check(c,0);
 toggle(false);restored(c);assert.equal(c.label.fg,dynamic);
 c.label.fg=color(.5);toggle(true);check(c,1);toggle(false);assert.equal(c.label.fg.v,.5);
+// Scientific notation and luminance-based parsing for non-gray colors.
+const sciDark={isEqual_:()=>false,toString:()=>'UIExtendedSRGBColorSpace 1e-05 1e-05 1e-05 1'};
+const brightYellow={isEqual_:()=>false,toString:()=>'UIExtendedSRGBColorSpace 0.95 0.95 0.2 1'};
+const darkNavy={isEqual_:()=>false,toString:()=>'UIExtendedSRGBColorSpace 0.1 0.1 0.4 1'};
+c.label.uiStyle=null;
+c.label.fg=sciDark;toggle(true);check(c,0);
+c.label.fg=brightYellow;tick();check(c,1);
+c.label.fg=darkNavy;tick();check(c,0);
+toggle(false);
 assert.ok(!logs.some(s=>s.includes('Error')));
 assert.ok(!logs.some(s=>s.includes('B/s')));
 assert.ok(decoys.every(t=>t.label.writes===0));
-console.log('NetHUD: delayed startup, matching, tint changes, overrides, opacity, fallback, replacement and restore passed.');
+console.log('NetHUD: delayed startup, matching, tint/trait changes, luminance, low opacity, fallback and restore passed.');
 
 // On device 1.2.0 logged a single line and "transparent" despite a solid
 // black rectangle. Simulate a bad backing, colour flips and width changes.
 assert.equal(prefs.opacity,72);
+assert.equal(pkg.prefs.find(p=>p.key==='opacity').min,20);
 assert.equal(pkg.prefs.find(p=>p.key==='style').default,'自动');
 const phone=make(), line=phone.label;
 windows=[phone.win];fallback=false;
@@ -94,7 +115,7 @@ line.fg=color(0);line.bg=color(0);
 toggle(true);check(phone,0);
 assert.equal(line.opaque,false);assert.equal(line.clears,true);
 assert.equal(line.redraws,1);
-assert.match(logs.at(-1),/1\.2\.1: 网速行=1 隐藏=0 经典配色=黑字浅底/);
+assert.match(logs.at(-1),/1\.3\.0: 网速行=1 隐藏=0 经典配色=黑字浅底/);
 for (const tone of [1,0,1,0]) {
   line.fg=color(tone);tick();check(phone,tone);
 }
@@ -102,6 +123,7 @@ line.bg=color(0);tick();check(phone,0); // Wrong background, foreground unchange
 line.bg=null;tick();check(phone,0);
 const originalWrites=line.writes;
 const samples=['↑ 0 B/s  ↓ 0 B/s','↑ 30 B/s  ↓ 2.0 KB/s','↑ 7.92 MB/s  ↓ 104.38 MB/s'];
+const scanStart=scans;
 for (let i=0;i<90;i++) {
   const last=line.redraws;
   line.speed=samples[i%3];line.width=[76,90,143][i%3];line.x=(402-line.width)/2;
@@ -112,6 +134,8 @@ for (let i=0;i<90;i++) {
   assert.equal(line.speed,samples[i%3]);
   check(phone,0);
 }
+// Adaptive 60s backoff: 180 steady single-line ticks trigger <=3 window scans instead of 7+.
+assert.ok(scans-scanStart<=3,'expected single-line backoff scans <=3, got '+(scans-scanStart));
 assert.equal(line.writes,originalWrites);
 assert.equal(lookups.length,0);
 assert.ok(!cleanup.has(line));
@@ -124,7 +148,7 @@ assert.equal(line.fg.v,1);assert.equal(line.bg.v,0);assert.equal(line.bg.alpha,1
 const basic=make();
 basic.label.isOpaque=basic.label.clearsContextBeforeDrawing=basic.label.setNeedsDisplay=undefined;
 windows=[basic.win];toggle(true);check(basic,1);toggle(false);restored(basic);
-console.log('NetHUD: classic pairing, black backing, old preferences, 90 single-line changes, idle and restoration passed.');
+console.log('NetHUD: classic pairing, black backing, 60s scan backoff, old preferences, 90 changes and restore passed.');
 
 const old=make(), current=make('↑ 30 B/s  ↓ 2.0 KB/s');
 windows=[old.win];
@@ -191,6 +215,6 @@ assert.equal(twin.label.hidden,true);
 assert.equal(host.label.hidden,false);check(host,1);
 toggle(false);restored(host);assert.equal(twin.label.hidden,false);
 assert.ok(!logs.some(s=>/13:|B\/s|Error|81%/.test(s)));
-assert.equal(pkg.version,'1.2.1');
+assert.equal(pkg.version,'1.3.0');
 assert.deepEqual(lookups,[]);
 console.log('NetHUD: separate scenes, non-overlapping, hidden, invalid and duplicate references left untouched. No rate, time or battery content in logs.');

@@ -53,7 +53,26 @@ for(const pct of [0,5,9,10,20,70,75,99,100]) for(const wifi of [-1,3]){
   reference??=pixels;
   assert.deepEqual(pixels,reference);
 }
+// When percentage is hidden, the charging bolt shifts into the empty left area [38,55)
+// without colliding with the capsule border or the centered Wi-Fi / network label [65,121).
+const centeredStart=Math.round((31-network.frame[2]/2)*3);
 for(const wifi of [-1,3]) for(const cell2 of [-1,4]){
-  assert.deepEqual(ctx.masks(75,wifi,3,false,cell2,true),ctx.masks(75,wifi,3,false,cell2,false));
+  const [off,base,net]=ctx.masks(75,wifi,3,false,cell2,false);
+  const [on,outline,wireless]=ctx.masks(75,wifi,3,false,cell2,true);
+  assert.equal(base,outline);
+  assert.equal(net,wireless);
+  const a=decode(off), b=decode(on), w=net&&decode(net), border=decode(base);
+  const shifted=[];
+  for(let i=0;i<a.length;i++){
+    if(a[i]===b[i]) continue;
+    const x=i%187-1,y=Math.floor(i/187);
+    assert.ok(x>=38 && x<55 && x<centeredStart-8);
+    assert.ok(y>=17 && y<45);
+    assert.equal(a[i],0);
+    assert.equal(border[i],0);
+    assert.ok(!w || w[i]===0);
+    shifted.push([x+(95-38),y,b[i]]);
+  }
+  assert.deepEqual(shifted,reference);
 }
-console.log('Passed 18 charging comparisons and 4 hidden-percentage cases.');
+console.log('Passed 18 charging comparisons and 4 hidden-percentage left-bolt cases.');

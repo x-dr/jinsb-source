@@ -1,11 +1,11 @@
 // NetHUD classic (34306/jinsb, tweak_sources/NetHUD/Tweak.x).
 // Style existing single-line labels only. No counters, duplicate text or new window.
 const linePattern = /^↑\s*\d+(?:[.,]\d+)?\s*[KMGT]?B\/s\s+↓\s*\d+(?:[.,]\d+)?\s*[KMGT]?B\/s$/i;
-let enabled=false, target=null, lines=[], scanIn=0, wait=0, misses=0, warned=false;
+let enabled=false, target=null, lines=[], scanIn=0, stableScans=0, wait=0, misses=0, warned=false;
 let mode, dedupe, light, dark, white, black, report='';
 function preferences() {
   const n = Number(pref('opacity') ?? 72);
-  const alpha = (Number.isFinite(n) ? Math.min(100, Math.max(60,n)) : 72) / 100;
+  const alpha = (Number.isFinite(n) ? Math.min(100, Math.max(20,n)) : 72) / 100;
   mode = pref('style') || '自动';
   dedupe = !!(pref('dedupe') ?? true);
   const colors = cls('UIColor');
@@ -16,6 +16,16 @@ function preferences() {
 }
 function same(a,b) {
   return a === b || !!(a && b && a.isEqual_?.(b));
+}
+function traitStyle(label) {
+  try {
+    const tc = label.traitCollection?.();
+    if (tc && (!tc.respondsToSelector_ || tc.respondsToSelector_('userInterfaceStyle'))) {
+      const style = tc.userInterfaceStyle?.();
+      if (Number.isInteger(style)) return style;
+    }
+  } catch (_) {}
+  return null;
 }
 function findLines() {
   let windows;
@@ -81,9 +91,20 @@ function suppress(t,hide) {
 }
 function selectLine() {
   if (!lines.length || (dedupe && scanIn--<=0)) {
+    const prevCount=lines.length;
     findLines();
     // A previous instance may already be visible before NetHUD finishes startup.
-    scanIn=!target ? 5 : 23;
+    // Once a single line stays stable across consecutive checks, back off to 60s.
+    if (!target) {
+      stableScans=0;
+      scanIn=5;
+    } else if (lines.length>1 || lines.length!==prevCount) {
+      stableScans=0;
+      scanIn=23;
+    } else {
+      stableScans=Math.min(stableScans+1,2);
+      scanIn=stableScans>=2 ? 119 : 23;
+    }
   }
   lines=lines.filter(t=>{
     if (valid(t)) return true;
@@ -100,6 +121,7 @@ function selectLine() {
   if (next!==target) {
     restoreStyle(target);
     target=next || null;
+    stableScans=0;
     for (const t of lines) t.changes=0;
   }
   for (const t of lines) suppress(t,dedupe && t!==target && overlaps(target,t));
@@ -116,13 +138,14 @@ function lightText(color,label) {
     if (same(resolved,white)) return true;
     if (same(resolved,black)) return false;
   } catch (_) {}
-  const m=/^(?:UIExtendedGrayColorSpace|UIDeviceWhiteColorSpace|UIExtendedSRGBColorSpace|UIDeviceRGBColorSpace|UIDisplayP3ColorSpace)\s+([\d.\s-]+)$/.exec(String(resolved));
+  const m=/^(?:UIExtendedGrayColorSpace|UIDeviceWhiteColorSpace|UIExtendedSRGBColorSpace|UIDeviceRGBColorSpace|UIDisplayP3ColorSpace)\s+([\d.eE+\s-]+)$/.exec(String(resolved));
   if (m) {
     const parts=m[1].trim().split(/\s+/).map(Number);
     const alpha=parts.pop();
-    if (alpha>=.9 && (parts.length===1 || parts.length===3)) {
-      if (parts.every(v=>v<=.25)) return false;
-      if (parts.every(v=>v>=.75)) return true;
+    if (Number.isFinite(alpha) && alpha>=.9 && (parts.length===1 || parts.length===3) && parts.every(Number.isFinite)) {
+      const luma=parts.length===1 ? parts[0] : .2126*parts[0]+.7152*parts[1]+.0722*parts[2];
+      if (luma<=.35) return false;
+      if (luma>=.65) return true;
     }
   }
   return null;
@@ -165,19 +188,23 @@ function restoreStyle(t) {
   try { if (t.clears!==undefined) t.label.setClearsContextBeforeDrawing_(t.clears); } catch (_) {}
   redraw(t.label);
   t.layer=t.written=t.applied=t.backdrop=null;
+  t.traitStyle=undefined;
 }
 function restore() {
   restoreStyle(target);
   for (const t of lines) {
     try { suppress(t,false); } catch (_) {}
   }
-  target=null; lines=[]; scanIn=0; report='';
+  target=null; lines=[]; scanIn=0; stableScans=0; report='';
 }
 function apply(t) {
   if (!t.layer) prepare(t);
   const {label}=t;
   const live=label.textColor();
-  const restyle=!t.applied || !same(live,t.applied);
+  const uiStyle=traitStyle(label);
+  const dynamicTrait=uiStyle!==null && t.traitStyle!==undefined && uiStyle!==t.traitStyle &&
+    t.written && t.fg && !same(t.fg,white) && !same(t.fg,black);
+  const restyle=!t.applied || !same(live,t.applied) || dynamicTrait;
   if (restyle) {
     if (!t.written || !same(live,t.written)) t.fg=live;
     // Same pairing as 1.0.0. Old “始终加底色” preferences use auto too.
@@ -187,6 +214,7 @@ function apply(t) {
     if (!same(live,foreground)) label.setTextColor_(foreground);
     t.written=same(t.fg,foreground) ? null : foreground;
     t.applied=foreground;
+    t.traitStyle=uiStyle;
   }
   // Never pass nil as a transparent colour. Repair a stale background even
   // when the native foreground hasn't changed.
@@ -197,7 +225,7 @@ function apply(t) {
     ' 经典配色='+(t.applied===white ? '白字深底' : '黑字浅底');
   if (state!==report) {
     report=state;
-    log('NetHUD Contrast 1.2.1: '+state);
+    log('NetHUD Contrast 1.3.0: '+state);
   }
 }
 function tick() {
@@ -226,6 +254,7 @@ function configure(on) {
   if (!enabled) return restore();
   preferences();
   scanIn=0;
+  stableScans=0;
   if (target) target.applied=null;
   tick();
 }
