@@ -246,14 +246,16 @@ const patched={
   prefs,script:js
 };
 const contrast={
-  id:'local.nethud.contrast',name:'NetHUD 网速对比度',version:'1.1.0',
+  id:'local.nethud.contrast',name:'NetHUD 网速对比度',version:'1.2.0',
   author:'x-dr',section:'Status Bar',
-  description:'顶部网速跟随状态栏时间的黑白字色，默认透明底。读不到时间颜色时自动加底。需要开启内置 NetHUD 的顶部单行布局，可独立于 DuoBar 使用。',
+  description:'顶部网速自动跟随时钟、双卡胶囊或状态栏的字色。可隐藏重叠的单行网速。需要开启内置 NetHUD 的顶部单行布局，DuoBar 可选。',
   prefs:[
     {key:'style',kind:'choice',title:'网速配色',default:'自动',options:['自动','白字深底','黑字浅底','始终加底色']},
     {key:'opacity',kind:'slider',title:'底色不透明度（%）',min:60,max:100,step:2,default:72},
-    {kind:'note',title:'自动模式跟随时间字色。时钟隐藏或字色冲突时，网速会暂时加上底色。'},
-    {kind:'note',title:'壁纸较花时可选「始终加底色」，沿用原版自动配色。透明时不透明度滑块不生效。'},
+    {key:'dedupe',kind:'switch',title:'隐藏重叠的单行网速',default:true},
+    {kind:'note',title:'自动模式优先跟随时钟，再尝试双卡胶囊和状态栏。无法确定字色时才加底色。'},
+    {kind:'note',title:'壁纸较花时可选「始终加底色」。不透明度只在有底色时生效。'},
+    {kind:'note',title:'检测到网速重叠时保留一行，优先显示仍在更新的网速。关闭开关可恢复原样。'},
     {kind:'note',title:'请在内置 NetHUD 中设置顶部单行布局、字号和距顶部的距离。'}
   ],
   script:readFileSync(new URL('./nethud-contrast.js',import.meta.url),'utf8')
