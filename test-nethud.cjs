@@ -19,7 +19,7 @@ function make(speed='↑ 0 B/s  ↓ 4.0 KB/s',level=1e8) {
   const layer={radius:0,clip:false,cornerRadius(){return this.radius},masksToBounds(){return this.clip},
     setCornerRadius_(v){this.radius=v},setMasksToBounds_(v){this.clip=v}};
   const label={speed,fg:color(1),bg:null,lines:1,align:1,writes:0,x:163,y:2,width:76,hidden:false,
-    opaque:true,clears:false,redraws:0,uiStyle:null,
+    opaque:true,clears:false,redraws:0,uiStyle:null,traitReads:0,
     isOpaque(){return this.opaque},setOpaque_(v){this.opaque=v},
     clearsContextBeforeDrawing(){return this.clears},setClearsContextBeforeDrawing_(v){this.clears=v},
     setNeedsDisplay(){this.redraws++},
@@ -30,10 +30,13 @@ function make(speed='↑ 0 B/s  ↓ 4.0 KB/s',level=1e8) {
     numberOfLines(){return this.lines},textAlignment(){return this.align},
     isKindOfClass_:t=>t==='UILabel',textColor(){return this.fg},backgroundColor(){return this.bg},
     setTextColor_(v){this.fg=v;this.writes++},setBackgroundColor_(v){if(!v)throw Error('nil background');this.bg=v;this.writes++},
-    traitCollection(){return this.uiStyle===null ? {} : {
-      respondsToSelector_:s=>s==='userInterfaceStyle',
-      userInterfaceStyle:()=>this.uiStyle
-    }}};
+    traitCollection(){
+      this.traitReads++;
+      return this.uiStyle===null ? {} : {
+        respondsToSelector_:s=>s==='userInterfaceStyle',
+        userInterfaceStyle:()=>this.uiStyle
+      };
+    }};
   const root={isUserInteractionEnabled:()=>false,subviews:()=>[label],isHidden:()=>false,alpha:()=>1};
   const win={isHidden(){return !!this.hidden},windowLevel:()=>level,isEqual_:o=>o===win,
     alpha:()=>1,scene,windowScene(){return this.scene},frame:()=>[0,0,402,874],
@@ -46,7 +49,7 @@ const context=vm.createContext({
     assert.equal(name,'UIWindow');return windows;
   },
   whenGone:(v,sel,x)=>{assert.equal(sel,'setHidden:');assert.equal(x,0);cleanup.add(v)},
-  every:(dt,fn)=>{assert.equal(dt,.5);tick=fn},pref:key=>prefs[key],
+  every:(dt,fn)=>{assert.equal(dt,1);tick=fn},pref:key=>prefs[key],
   onPrefs:fn=>changed=fn,onSwitch:fn=>toggle=fn,log:s=>logs.push(s)
 });
 function check(t,fg,alpha=.72) {
@@ -61,11 +64,11 @@ decoys[2].win.interactive=true;decoys[3].label.lines=2;decoys[4].win.hidden=true
 windows=decoys.map(d=>d.win);
 vm.runInContext(pkg.script,context);
 for(const d of decoys)assert.equal(d.label.writes,0);
-const a=make();windows.push(a.win);tick();tick();check(a,1);
-const before=[a.label.writes,scans];
+const a=make();windows.push(a.win);tick();check(a,1);
+const before=[a.label.writes,scans,a.label.traitReads];
 a.label.speed='↑ 2,7 MB/s  ↓ 3.20 MB/s';
-for(let i=0;i<10;i++)tick();
-assert.deepEqual([a.label.writes,scans],[before[0],before[1]+1]); // One delayed startup lookup.
+for(let i=0;i<5;i++)tick();
+assert.deepEqual([a.label.writes,scans,a.label.traitReads],[before[0],before[1]+1,before[2]]); // One startup lookup, zero trait reads for static white.
 a.label.fg=color(0);tick();check(a,0);
 a.label.fg=color(1);tick();check(a,1);
 prefs.style='黑字浅底';prefs.opacity=84;changed();check(a,0,.84);
@@ -76,7 +79,7 @@ prefs.style='白字深底';prefs.opacity=-1;a.label.fg=color(0);toggle(true);che
 prefs.opacity=34;changed();check(a,1,.34);
 prefs.opacity=101;changed();check(a,1,1);
 a.win.hidden=true;tick();restored(a);assert.equal(a.label.fg.v,0);
-fallback=true;const b=make();windows=[b.win];tick();tick();check(b,1,1);
+fallback=true;const b=make();windows=[b.win];tick();check(b,1,1);
 b.label.speed='Not a speed';tick();restored(b);
 prefs.style='自动';prefs.opacity=72;
 const c=make();c.label.uiStyle=1;
@@ -102,7 +105,7 @@ toggle(false);
 assert.ok(!logs.some(s=>s.includes('Error')));
 assert.ok(!logs.some(s=>s.includes('B/s')));
 assert.ok(decoys.every(t=>t.label.writes===0));
-console.log('NetHUD: delayed startup, matching, tint/trait changes, luminance, low opacity, fallback and restore passed.');
+console.log('NetHUD: 1s cadence, lazy trait reads, tint/trait changes, luminance, low opacity, fallback and restore passed.');
 
 // On device 1.2.0 logged a single line and "transparent" despite a solid
 // black rectangle. Simulate a bad backing, colour flips and width changes.
@@ -115,7 +118,7 @@ line.fg=color(0);line.bg=color(0);
 toggle(true);check(phone,0);
 assert.equal(line.opaque,false);assert.equal(line.clears,true);
 assert.equal(line.redraws,1);
-assert.match(logs.at(-1),/1\.3\.0: 网速行=1 隐藏=0 经典配色=黑字浅底/);
+assert.match(logs.at(-1),/1\.3\.1: 网速行=1 隐藏=0 经典配色=黑字浅底/);
 for (const tone of [1,0,1,0]) {
   line.fg=color(tone);tick();check(phone,tone);
 }
@@ -123,7 +126,7 @@ line.bg=color(0);tick();check(phone,0); // Wrong background, foreground unchange
 line.bg=null;tick();check(phone,0);
 const originalWrites=line.writes;
 const samples=['↑ 0 B/s  ↓ 0 B/s','↑ 30 B/s  ↓ 2.0 KB/s','↑ 7.92 MB/s  ↓ 104.38 MB/s'];
-const scanStart=scans;
+const scanStart=scans, traitStart=line.traitReads;
 for (let i=0;i<90;i++) {
   const last=line.redraws;
   line.speed=samples[i%3];line.width=[76,90,143][i%3];line.x=(402-line.width)/2;
@@ -134,8 +137,9 @@ for (let i=0;i<90;i++) {
   assert.equal(line.speed,samples[i%3]);
   check(phone,0);
 }
-// Adaptive 60s backoff: 180 steady single-line ticks trigger <=3 window scans instead of 7+.
-assert.ok(scans-scanStart<=3,'expected single-line backoff scans <=3, got '+(scans-scanStart));
+// Adaptive 60s backoff: 180s steady single-line ticks trigger <=4 scans and 0 traitCollection reads.
+assert.ok(scans-scanStart<=4,'expected single-line backoff scans <=4, got '+(scans-scanStart));
+assert.equal(line.traitReads,traitStart);
 assert.equal(line.writes,originalWrites);
 assert.equal(lookups.length,0);
 assert.ok(!cleanup.has(line));
@@ -148,14 +152,14 @@ assert.equal(line.fg.v,1);assert.equal(line.bg.v,0);assert.equal(line.bg.alpha,1
 const basic=make();
 basic.label.isOpaque=basic.label.clearsContextBeforeDrawing=basic.label.setNeedsDisplay=undefined;
 windows=[basic.win];toggle(true);check(basic,1);toggle(false);restored(basic);
-console.log('NetHUD: classic pairing, black backing, 60s scan backoff, old preferences, 90 changes and restore passed.');
+console.log('NetHUD: classic pairing, black backing, 60s scan backoff, 0 static trait reads, 90 changes and restore passed.');
 
 const old=make(), current=make('↑ 30 B/s  ↓ 2.0 KB/s');
 windows=[old.win];
 toggle(true);check(old,1);
 current.label.width=90;current.label.x=156;
 windows.push(current.win);
-for (let i=0;i<6;i++) tick();
+for (let i=0;i<3;i++) tick();
 assert.equal(current.label.hidden,true);
 assert.match(logs.at(-1),/网速行=2 隐藏=1/);
 current.label.speed='↑ 20 B/s  ↓ 5.0 KB/s';tick();
@@ -164,7 +168,7 @@ assert.equal(old.label.hidden,true);restored(old);assert.equal(old.label.fg.v,1)
 assert.equal(current.label.hidden,false);check(current,1);
 assert.ok(cleanup.has(old.label) && cleanup.has(current.label));
 const stable=[current.label.writes,old.label.writes,scans,logs.length];
-for (let i=0;i<48;i++) tick();
+for (let i=0;i<24;i++) tick();
 assert.deepEqual([current.label.writes,old.label.writes,scans,logs.length],
                  [stable[0],stable[1],stable[2]+2,stable[3]]);
 prefs.dedupe=false;changed();assert.equal(old.label.hidden,false);
@@ -195,7 +199,7 @@ untouched[6].label.align=2;
 windows=[...untouched.map(d=>d.win),current.win,current.win];
 toggle(true);check(current,1);
 assert.match(logs.at(-1),/网速行=5 隐藏=0/);
-for(let i=0;i<25;i++) tick();
+for(let i=0;i<15;i++) tick();
 toggle(false);
 assert.ok(untouched.every(t=>t.label.writes===0 && !cleanup.has(t.label)));
 assert.ok(untouched[3].label.hidden);
@@ -209,12 +213,12 @@ root.subviews=()=>[Object.assign(Object.create(host.label),{
   setTextColor_:v=>host.label.setTextColor_(v),setBackgroundColor_:v=>host.label.setBackgroundColor_(v)
 })];
 windows=[twin.win,host.win];toggle(true);
-for(let i=0;i<32;i++) tick();
+for(let i=0;i<16;i++) tick();
 assert.match(logs.at(-1),/网速行=2 隐藏=1/);
 assert.equal(twin.label.hidden,true);
 assert.equal(host.label.hidden,false);check(host,1);
 toggle(false);restored(host);assert.equal(twin.label.hidden,false);
 assert.ok(!logs.some(s=>/13:|B\/s|Error|81%/.test(s)));
-assert.equal(pkg.version,'1.3.0');
+assert.equal(pkg.version,'1.3.1');
 assert.deepEqual(lookups,[]);
 console.log('NetHUD: separate scenes, non-overlapping, hidden, invalid and duplicate references left untouched. No rate, time or battery content in logs.');

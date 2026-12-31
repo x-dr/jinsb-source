@@ -8,7 +8,7 @@ const noop=()=>{};
 const RED={id:'red'}, GREEN={id:'green'}, YELLOW={id:'yellow'}, LABEL={id:'label'};
 const ctx=vm.createContext({
   hook:()=>false,views:()=>[],pref:key=>key==='use4G'?as4G:extraPrefs[key],
-  onPrefs:fn=>settingsChanged=fn,onSwitch:noop,every:(dt,fn)=>{assert.equal(dt,.4);fastTick=fn},log:noop,
+  onPrefs:fn=>settingsChanged=fn,onSwitch:noop,every:(dt,fn)=>{assert.equal(dt,1);fastTick=fn},log:noop,
   cls:()=>({systemRedColor:()=>RED,systemGreenColor:()=>GREEN,systemYellowColor:()=>YELLOW,labelColor:()=>LABEL})
 });
 vm.runInContext(pkg.script,ctx);
@@ -27,19 +27,21 @@ let primary=10,secondary=9,primaryBars=4,secondaryBars=4,hasWifi=false,wifiBars=
 let cellularMissing=false, lowPower=false, barFg=null;
 const line=(getType,getBars)=>({type:getType,displayValue:getBars,isEnabled:()=>getType()!==-1});
 let batteryState=0, percent=57, chargeText, percentHidden, foreground, ringTint;
+let saverProbes=0, tintWrites=0, posCalls=0;
 const data={
   mainBatteryEntry:()=>({state:()=>batteryState,saverModeActive:()=>false,respondsToSelector_:s=>s==='saverModeActive'}),
   cellularEntry:()=>cellularMissing?null:line(()=>primary,()=>primaryBars),
   secondaryCellularEntry:()=>cellularMissing?null:line(()=>secondary,()=>secondaryBars),
   wifiEntry:()=>({isEnabled:()=>hasWifi,displayValue:()=>wifiBars})
 };
+const barWin={hidden:false,alphaVal:1,isHidden(){return this.hidden},alpha(){return this.alphaVal}};
 const view=(name,x,w)=>({
-  toString:()=>'<STUIStatusBar'+name+'View: 0x00>',window:()=>true,
+  toString:()=>'<STUIStatusBar'+name+'View: 0x00>',window:()=>barWin,
   isEqual_(v){return v===this},isHidden(){return !!this.hidden},setHidden_(h){this.hidden=h},
   convertRect_toView_:()=>[x,24,w,16],bounds:()=>[0,0,w,16]
 });
 const battery={...view('Battery',350,26),chargePercent:()=>percent/100,isDescendantOfView_:()=>true,
-  respondsToSelector_:s=>s==='saverModeActive',saverModeActive:()=>lowPower};
+  respondsToSelector_:s=>{if(s==='saverModeActive')saverProbes++;return s==='saverModeActive'},saverModeActive:()=>lowPower};
 let forbidden=0;
 const signal={...view('DualCellularSignal',270,20),
   respondsToSelector_:()=>true,activeColor(){forbidden++;throw Error('no activeColor on dual');}};
@@ -48,22 +50,22 @@ let includeBadge=true;
 const wifi=view('WifiSignal',303,18);
 let clockColor={id:'dark',isEqual_(o){return o?.id===this.id}};
 const clockView={...view('String',54,40),text:()=>'14:19',textColor:()=>clockColor};
-const bar={window:()=>true,currentData:()=>data,bounds:()=>[0,0,402,64],foregroundColor:()=>barFg,
+const bar={window:()=>barWin,currentData:()=>data,bounds:()=>[0,0,402,64],foregroundColor:()=>barFg,
   subviews:()=>[clockView,signal,...(hasWifi?[wifi]:(includeBadge?[badge]:[]))],
   isHidden:()=>false,viewWithTag_:()=>null};
-const img={setTintColor_:noop,setImage_:noop,image:()=>true};
+const img={setTintColor_:()=>{tintWrites++},setImage_:noop,image:()=>true};
 let imageDecodes=0;
 const whenGoneCalls=new Map();
 const ui={
   images:[{...img,setImage_:v=>foreground=v},{...img,setTintColor_:c=>ringTint=c}],
   panel:{isDescendantOfView_:()=>true},
-  network:{setCenter_:noop,setText_:s=>last=s,setAlpha_:v=>mobile=!!v,setTextColor_:noop},
-  label:{setText_:s=>chargeText=s,setHidden_:b=>percentHidden=b,setTextColor_:noop},
+  network:{setCenter_:noop,setText_:s=>last=s,setAlpha_:v=>mobile=!!v,setTextColor_:()=>{tintWrites++}},
+  label:{setText_:s=>chargeText=s,setHidden_:b=>percentHidden=b,setTextColor_:()=>{tintWrites++}},
   wireless:{...img,setAlpha_:noop}
 };
 Object.assign(ctx,{
   whenGone:(v)=>{whenGoneCalls.set(v,(whenGoneCalls.get(v)||0)+1);},
-  makePanel:()=>ui,position:noop,image:x=>{imageDecodes++;return x;}
+  makePanel:()=>ui,position:()=>{posCalls++},image:x=>{imageDecodes++;return x;}
 });
 const item={bar,battery,hidden:new Set()};
 function check(label){
@@ -169,10 +171,22 @@ assert.ok(hiddenFrame===foreground);
 extraPrefs.showPercent=true;settingsChanged();check('5G');
 console.log('Percentage text stays fixed across plug/unplug, and hidden-percent mode shows left bolt.');
 
-// 0.4s fast probe responds to charging, lowPower, cell2, radio type, and clock tint changes.
+// 1s fast probe responds to charging, lowPower, cell2, radio type, and clock tint changes.
 vm.runInContext('items.push(item)',Object.assign(ctx,{item}));
 assert.equal(ctx.probeChanged(item),false);
-batteryState=1; assert.equal(ctx.probeChanged(item),true); fastTick(); assert.equal(item.charging,true);
+const steadTint=tintWrites, steadyPos=posCalls;
+ctx.update(item);
+assert.equal(tintWrites,steadTint);
+assert.equal(posCalls,steadyPos);
+assert.equal(saverProbes,1); // Cached per item lifetime, never re-probed every tick.
+// Hidden window (Control Center, CoverSheet, background card) is skipped cheaply.
+barWin.hidden=true;
+batteryState=1;
+assert.equal(ctx.probeChanged(item),false);
+ctx.update(item);
+assert.equal(item.charging,false);
+barWin.hidden=false;
+assert.equal(ctx.probeChanged(item),true); fastTick(); assert.equal(item.charging,true);
 assert.equal(ctx.probeChanged(item),false);
 lowPower=true; assert.equal(ctx.probeChanged(item),true); fastTick(); assert.equal(item.lowPower,true);
 lowPower=false; batteryState=0; fastTick();
@@ -180,7 +194,8 @@ secondaryBars=2; assert.equal(ctx.probeChanged(item),true); fastTick(); assert.e
 primary=8; assert.equal(ctx.probeChanged(item),true); fastTick(); assert.equal(item.type,8);
 clockColor={id:'light',isEqual_(o){return o?.id===this.id}};
 assert.equal(ctx.probeChanged(item),true); fastTick(); assert.equal(item.tint.id,'light');
-console.log('0.4s fast probe triggers immediate refresh on charging, lowPower, signal, type and tint.');
+assert.equal(saverProbes,1);
+console.log('1s fast probe, hidden-window skip, cached selector check, and zero redundant tint/position updates verified.');
 
 // Three-mode island avoidance (紧跟灵动岛 / 右侧居中 / 靠右对齐) and widened offsetX (-60..+60).
 let guidesAdded=0, guidesRemoved=0;

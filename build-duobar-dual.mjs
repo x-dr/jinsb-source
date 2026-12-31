@@ -25,8 +25,8 @@ function edit(before,after){
   if(js.split(before).length!==2) throw Error('匹配失败 '+before);
   js=js.replace(before,()=>after);
 }
-const version='1.2.1';
-const nethudVersion='1.3.0';
+const version='1.2.2';
+const nethudVersion='1.3.1';
 
 // 5. 百分比、闪电、网络图标各占固定区域。构建时生成 3 倍图的 16 级透明度，
 // 避免插拔电源时触发 UILabel 重新缩放，也不依赖系统字体里闪电字符的基线。
@@ -293,6 +293,11 @@ function safeGet(obj, method) {
 }
 function sameObj(a,b) {
   return a===b || !!(a && b && a.isEqual_?.(b));
+}
+function winHidden(win) {
+  if (!win) return true;
+  if (typeof win!=='object') return false;
+  return Boolean(optional(win,'isHidden')) || (typeof win.alpha==='function' && win.alpha()<.05);
 }`);
 
 // 2. 双卡读取、网络制式识别（主卡无数据时回退副卡，不跨卡抢更快制式）与安全取色。
@@ -500,28 +505,29 @@ edit(`      const half=width*factor/2;
 edit('  const x=Math.min(limit-width*factor/2,(fixedX?bw-72:(left+right)/2)+offsetX);',
      "  const baseX=fixedX ? bw-72 : alignMode==='靠右对齐' ? bw-restRight-width*factor/2 : (left+right)/2;\n  const x=Math.min(limit-width*factor/2,baseX+offsetX);");
 
-// 5. 更新逻辑：双卡、飞行模式+Wi-Fi 兼容、低电量模式黄环、独立三层缓存、whenGone 去重与 0.4s 轻探针。
-edit(`  const wifi=wifiEntry?signal(wifiEntry,3):-1, cell=signal(data.cellularEntry(),4);
+// 5. 更新逻辑：单次读取状态、跳过隐藏窗口、跳过未变色彩/布局、whenGone 去重、局部 didMoveToWindow 刷新与 1s 轻探针。
+edit('  if (item.ui) item.ui.panel.removeFromSuperview();\n  item.attached=false;',
+     '  if (item.ui) item.ui.panel.removeFromSuperview();\n  item.attached=false; item.posKey=null;');
+
+edit('  // Keep the replacement mounted while UIKit temporarily hides the whole bar.\n  if (bar.isHidden()) return;',
+     '  // Keep the replacement mounted while UIKit temporarily hides the bar or its window.\n  if (bar.isHidden() || winHidden(bar.window())) return;');
+
+edit(`  const wifiEntry=optional(data,'wifiEntry');
+  const wifi=wifiEntry?signal(wifiEntry,3):-1, cell=signal(data.cellularEntry(),4);
   const level=battery.chargePercent();
   requireValue(Number.isFinite(level) && level>=0 && level<=1,'invalid battery');
   const pct=Math.round(level*100);
   const state=optional(optional(data,'mainBatteryEntry'),'state');
   const charging=state===1 || state===2;`,
-`  const wifi=wifiEntry?signal(wifiEntry,3):-1;
-  const [cell,cell2]=readLines(data);
-  if (wifi<0 && cell<0 && !optional(data,'cellularEntry')) throw Error('missing cellular data');
-  const level=battery.chargePercent();
-  requireValue(Number.isFinite(level) && level>=0 && level<=1,'invalid battery');
-  const pct=Math.round(level*100);
-  const mainBat=optional(data,'mainBatteryEntry');
-  const state=optional(mainBat,'state');
-  const charging=state===1 || state===2;
-  const lowPower=Boolean(safeGet(battery,'saverModeActive') ?? safeGet(mainBat,'saverModeActive'));`);
+`  const st=readStatus(data,battery,item);
+  const {wifi,cell,cell2,type,charging,lowPower}=st;
+  if (wifi<0 && cell<0 && !st.hasCellEntry) throw Error('missing cellular data');
+  requireValue(Number.isFinite(st.level) && st.level>=0 && st.level<=1,'invalid battery');
+  const pct=st.pct;`);
 
 edit(`  const mode=[wifi>=0,cell>=0].join(':');
   if (mode!==item.mode || item.signals.some(s=>!s.v.window())) {`,
-`  const type=wifi<0 ? dataType(data) : null;
-  const mode=[wifi>=0,cell>=0,cell>0,cell2>=0,type??''].join(':');
+`  const mode=[wifi>=0,cell>=0,cell>0,cell2>=0,type??''].join(':');
   if (mode!==item.mode || item.signals.some(s=>!s.v.window())) {`);
 
 edit("let left=bx, leading=null, radio='';", "let left=bx, leading=null, radio='', badge='';");
@@ -551,7 +557,13 @@ edit(`  if (!radio && wifi<0) radio=cell>0?'LTE':'—';
     network.setCenter_(ring?[17,showPercent?17.5:16]:[showPercent?46:31,10]);
     switchGlyph(item,radio,cachedImages[2]);
     item.key=key;
-  }`,
+  }
+  images[0].setTintColor_(tint);
+  label.setTextColor_(tint);
+  network.setTextColor_(tint);
+  wireless.setTintColor_(tint);
+  if (!item.attached) requireValue(images.every(v=>v.image()),'indicator images missing');
+  position(item,leading,left,right,cy,bw,bh);`,
 `  const nativeText=badge || radio;
   const activeCell=Math.max(cell,cell2);
   radio=wifi<0 ? mobileLabel(nativeText,type,activeCell,use4G) : '';
@@ -582,6 +594,18 @@ edit(`  if (!radio && wifi<0) radio=cell>0?'LTE':'—';
     network.setCenter_([showPercent?networkX:width/2,textY]);
     switchGlyph(item,radio,wifiImg);
     item.key=key;
+  }
+  if (!item.attached || !sameObj(tint,item.tint)) {
+    images[0].setTintColor_(tint);
+    label.setTextColor_(tint);
+    network.setTextColor_(tint);
+    wireless.setTintColor_(tint);
+  }
+  if (!item.attached) requireValue(images.every(v=>v.image()),'indicator images missing');
+  const posKey=[bw,bh,left,right,cy,size,alignMode,offsetX,fixedX?1:0,followIsland?1:0,islandGap].join(':');
+  if (!item.attached || item.posKey!==posKey) {
+    position(item,leading,left,right,cy,bw,bh);
+    item.posKey=posKey;
   }`);
 
 edit(`  for (const v of targets) {
@@ -617,10 +641,59 @@ edit(`  for (const v of targets) {
     item.status=status;
   }`);
 
+edit(`  for (const item of items) {
+    if (!battery.isEqual_(item.battery)) continue;
+    if (battery.isDescendantOfView_(item.bar)) return;
+    restore(item);
+    item.detached=true;
+  }
+  let bar=battery.superview();
+  for (let i=0; bar && i<14; i++,bar=bar.superview()) {
+    if (!/^<STUIStatusBar:/.test(String(bar)) && !bar.isKindOfClass_('STUIStatusBar')) continue;
+    items.push({bar,battery,hidden:new Set()});
+    break;
+  }`,
+`  for (const item of items) {
+    if (!battery.isEqual_(item.battery)) continue;
+    if (battery.isDescendantOfView_(item.bar)) return item;
+    restore(item);
+    item.detached=true;
+  }
+  let bar=battery.superview();
+  for (let i=0; bar && i<14; i++,bar=bar.superview()) {
+    if (!/^<STUIStatusBar:/.test(String(bar)) && !bar.isKindOfClass_('STUIStatusBar')) continue;
+    const item={bar,battery,hidden:new Set()};
+    items.push(item);
+    return item;
+  }`);
+
+edit(`    for (const v of batch) {
+      try { track(v); } catch (e) { log('DuoBar: '+e); }
+    }
+    refresh();
+    after(.18,()=>{ if (enabled && session===generation) refresh(); });`,
+`    const changed=[];
+    for (const v of batch) {
+      try {
+        const it=track(v);
+        if (it && !changed.includes(it)) changed.push(it);
+      } catch (e) { log('DuoBar: '+e); }
+    }
+    if (!changed.length) return;
+    refresh(changed);
+    after(.25,()=>{
+      if (!enabled || session!==generation) return;
+      const live=changed.filter(it=>items.includes(it));
+      if (live.length) refresh(live);
+    });`);
+
 edit('  items.forEach(restore);\n  items=[];\n  if (!on) return;',
      '  items.forEach(restore);\n  items=[];\n  if (!on) { clearCaches(); return; }');
 
-edit(`  // Check only the Wi-Fi entry between full status updates. A full window walk
+edit(`let probe=0;
+every(.4,()=>{
+  if (!enabled) return;
+  // Check only the Wi-Fi entry between full status updates. A full window walk
   // still runs at the original cadence, never on each animation frame.
   if (++probe%10) {
     for (const item of items) {
@@ -632,34 +705,70 @@ edit(`  // Check only the Wi-Fi entry between full status updates. A full window
       if (!!connected!==(item.wifi>=0) || (connected && optional(entry,'displayValue')!==item.wifi)) refresh([item]);
     }
     return;
-  }`,
-`  // Lightweight scalar probe between 4s full updates: responds within 0.4s to
-  // Wi-Fi, dual-SIM signal/type, battery/charging/low-power and bar tint flips.
-  if (++probe%10) {
-    for (const item of items) {
-      if (!item.attached || item.pending) continue;
-      if (probeChanged(item)) refresh([item]);
-    }
-    return;
-  }`);
-
-edit('let probe=0;',`function probeChanged(item) {
-  const {bar,battery}=item;
-  if (!bar.window() || !battery.window() || bar.isHidden()) return false;
-  const data=optional(bar,'currentData') || optional(bar,'currentAggregatedData');
-  if (!data) return false;
+  }
+  refresh();
+  // Recover from missed callbacks without walking every window on every tick.
+  ticks++;
+  if (ticks%(watching?15:3)===0 || (!items.length && ticks%2===0)) {
+    const count=items.length;
+    discover();
+    if (items.length!==count) refresh();
+  }
+});`,
+`function readStatus(data, battery, item) {
   const wifiEntry=optional(data,'wifiEntry');
-  const wifi=wifiEntry && optional(wifiEntry,'isEnabled') ? optional(wifiEntry,'displayValue') : -1;
-  const [cell,cell2]=readLines(data);
+  const wifi=wifiEntry ? signal(wifiEntry,3) : -1;
+  const c1=optional(data,'cellularEntry');
+  const c1On=Boolean(optional(c1,'isEnabled'));
+  let cell=-1, cell2=-1, type=null;
+  if (c1On) {
+    try { const n=c1.displayValue(); if (Number.isInteger(n) && n>=0 && n<=4) cell=n; } catch (_) {}
+  }
+  const c1Type=wifi<0 && c1On ? optional(c1,'type') : null;
+  const needC2=dualSIM || cell<0 || (wifi<0 && (!c1On || c1Type===0));
+  const c2=needC2 ? optional(data,'secondaryCellularEntry') : null;
+  const c2On=Boolean(optional(c2,'isEnabled'));
+  let rawCell2=-1;
+  if (c2On && (dualSIM || cell<0)) {
+    try { const n=c2.displayValue(); if (Number.isInteger(n) && n>=0 && n<=4) rawCell2=n; } catch (_) {}
+  }
+  if (cell<0) { cell=rawCell2; cell2=-1; } else { cell2=dualSIM ? rawCell2 : -1; }
+  if (wifi<0) {
+    if (c1On) {
+      if (!Number.isInteger(c1Type)) type=null;
+      else if (c1Type>0) type=c1Type;
+      else {
+        const n2=c2On ? optional(c2,'type') : null;
+        type=(Number.isInteger(n2) && n2>0) ? n2 : 0;
+      }
+    } else if (c2On) {
+      const n2=optional(c2,'type');
+      type=Number.isInteger(n2) ? n2 : null;
+    }
+  }
   const level=optional(battery,'chargePercent');
-  const pct=Number.isFinite(level) ? Math.round(level*100) : item.pct;
+  const pct=Number.isFinite(level) && level>=0 && level<=1 ? Math.round(level*100) : item.pct;
   const mainBat=optional(data,'mainBatteryEntry');
   const state=optional(mainBat,'state');
   const charging=state===1 || state===2;
-  const lowPower=Boolean(safeGet(battery,'saverModeActive') ?? safeGet(mainBat,'saverModeActive'));
-  const type=wifi<0 ? dataType(data) : null;
-  if (wifi!==item.wifi || cell!==item.cell || cell2!==item.cell2 ||
-      pct!==item.pct || charging!==item.charging || lowPower!==item.lowPower || type!==item.type) return true;
+  let lowPower=false;
+  if (item.batSaver===undefined) item.batSaver=!battery.respondsToSelector_ || Boolean(battery.respondsToSelector_('saverModeActive'));
+  if (item.batSaver) lowPower=Boolean(optional(battery,'saverModeActive'));
+  if (!lowPower && mainBat) {
+    if (item.entSaver===undefined) item.entSaver=!mainBat.respondsToSelector_ || Boolean(mainBat.respondsToSelector_('saverModeActive'));
+    if (item.entSaver) lowPower=Boolean(optional(mainBat,'saverModeActive'));
+  }
+  return {wifi,cell,cell2,type,level,pct,charging,lowPower,hasCellEntry:Boolean(c1)};
+}
+function probeChanged(item) {
+  const {bar,battery}=item;
+  const win=bar.window();
+  if (winHidden(win) || bar.isHidden() || !battery.window()) return false;
+  const data=optional(bar,'currentData') || optional(bar,'currentAggregatedData');
+  if (!data) return false;
+  const st=readStatus(data,battery,item);
+  if (st.wifi!==item.wifi || st.cell!==item.cell || st.cell2!==item.cell2 ||
+      st.pct!==item.pct || st.charging!==item.charging || st.lowPower!==item.lowPower || st.type!==item.type) return true;
   const fg=optional(bar,'foregroundColor');
   if (fg && !sameObj(fg,item.tint)) return true;
   if (!fg && item.clock && item.clock.window() && !item.clock.isHidden()) {
@@ -668,7 +777,26 @@ edit('let probe=0;',`function probeChanged(item) {
   }
   return false;
 }
-let probe=0;`);
+let probe=0;
+every(1,()=>{
+  if (!enabled) return;
+  // 1s lightweight probe on visible status bars only; full refresh every 10s.
+  // Never walk the full SpringBoard view tree periodically once the hook is active.
+  if (++probe%10) {
+    for (const item of items) {
+      if (!item.attached || item.pending) continue;
+      if (probeChanged(item)) refresh([item]);
+    }
+    return;
+  }
+  refresh();
+  ticks++;
+  if (!items.length || (!watching && ticks%3===0)) {
+    const count=items.length;
+    discover();
+    if (items.length!==count) refresh();
+  }
+});`);
 
 new Script(js); // 只检查语法，不在本机执行原版脚本。
 
@@ -700,13 +828,13 @@ const prefs=[
 const patched={
   ...pkg,id:'local.duobar.capsule.dualsim',name:'DuoBar 双卡胶囊',version,
   author:'Lober26（原作） / 非官方修改版',
-  description:'在状态栏胶囊中显示电量、双卡信号和 Wi-Fi 或蜂窝网络类型。分层图像缓存与 0.4s 轻量响应，支持紧跟灵动岛 / 右侧居中 / 靠右对齐三种自动避让模式、副卡蜂窝数据识别与低电量模式黄环。启用前请关闭原版 DuoBar Ring 和 Capsule。',
+  description:'在状态栏胶囊中显示电量、双卡信号和 Wi-Fi 或蜂窝网络类型。分层图像缓存、自动跳过隐藏状态栏与低开销 1s 刷新，支持紧跟灵动岛 / 右侧居中 / 靠右对齐、副卡蜂窝数据识别与低电量模式黄环。启用前请关闭原版 DuoBar Ring 和 Capsule。',
   prefs,script:js
 };
 const contrast={
   id:'local.nethud.contrast',name:'NetHUD 网速对比度',version:nethudVersion,
   author:'x-dr',section:'Status Bar',
-  description:'按网速文字颜色搭配半透明底色，支持低不透明度调节、动态深浅色自适应与稳定态低频扫描。只使用内置 NetHUD 的顶部单行布局，无需安装 DuoBar。',
+  description:'按网速文字颜色搭配半透明底色，低开销 1s 节拍，支持最低 20% 不透明度、动态深浅色自适应与稳定态低频扫描。只使用内置 NetHUD 的顶部单行布局，无需安装 DuoBar。',
   prefs:[
     {key:'style',kind:'choice',title:'网速配色',default:'自动',options:['自动','白字深底','黑字浅底']},
     {key:'opacity',kind:'slider',title:'底色不透明度（%）',min:20,max:100,step:2,default:72},

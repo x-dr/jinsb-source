@@ -48,12 +48,14 @@ function findLines() {
     } catch (_) {}
   }
 }
-function valid(t) {
+function valid(t, deep) {
   try {
     const {win,root,label}=t;
-    if (win.isHidden() || win.alpha()<.5 || root.isHidden() || root.alpha()<.5 ||
-        label.alpha()<.5 || (!t.hidden && label.isHidden()) || !same(label.window(),win) ||
-        !same(label.superview(),root) || label.numberOfLines()!==1 || label.textAlignment()!==1) return false;
+    if (win.isHidden() || (!t.hidden && label.isHidden()) || !same(label.window(),win)) return false;
+    if (deep) {
+      if (win.alpha()<.5 || root.isHidden() || root.alpha()<.5 || label.alpha()<.5 ||
+          !same(label.superview(),root) || label.numberOfLines()!==1 || label.textAlignment()!==1) return false;
+    }
     const text=String(label.text() || '').trim();
     if (!linePattern.test(text)) return false;
     t.textChanged=text!==t.previous;
@@ -90,24 +92,26 @@ function suppress(t,hide) {
   t.hidden=hide;
 }
 function selectLine() {
+  let scanned=false;
   if (!lines.length || (dedupe && scanIn--<=0)) {
     const prevCount=lines.length;
     findLines();
+    scanned=true;
     // A previous instance may already be visible before NetHUD finishes startup.
     // Once a single line stays stable across consecutive checks, back off to 60s.
     if (!target) {
       stableScans=0;
-      scanIn=5;
+      scanIn=2;
     } else if (lines.length>1 || lines.length!==prevCount) {
       stableScans=0;
-      scanIn=23;
+      scanIn=11;
     } else {
       stableScans=Math.min(stableScans+1,2);
-      scanIn=stableScans>=2 ? 119 : 23;
+      scanIn=stableScans>=2 ? 59 : 11;
     }
   }
   lines=lines.filter(t=>{
-    if (valid(t)) return true;
+    if (valid(t,scanned || t!==target)) return true;
     suppress(t,false);
     return false;
   });
@@ -201,9 +205,9 @@ function apply(t) {
   if (!t.layer) prepare(t);
   const {label}=t;
   const live=label.textColor();
-  const uiStyle=traitStyle(label);
-  const dynamicTrait=uiStyle!==null && t.traitStyle!==undefined && uiStyle!==t.traitStyle &&
-    t.written && t.fg && !same(t.fg,white) && !same(t.fg,black);
+  const isDynamic=Boolean(t.written && t.fg && !same(t.fg,white) && !same(t.fg,black));
+  const uiStyle=isDynamic ? traitStyle(label) : null;
+  const dynamicTrait=isDynamic && uiStyle!==null && t.traitStyle!==undefined && uiStyle!==t.traitStyle;
   const restyle=!t.applied || !same(live,t.applied) || dynamicTrait;
   if (restyle) {
     if (!t.written || !same(live,t.written)) t.fg=live;
@@ -214,7 +218,7 @@ function apply(t) {
     if (!same(live,foreground)) label.setTextColor_(foreground);
     t.written=same(t.fg,foreground) ? null : foreground;
     t.applied=foreground;
-    t.traitStyle=uiStyle;
+    t.traitStyle=(t.fg && !same(t.fg,white) && !same(t.fg,black)) ? (uiStyle ?? traitStyle(label)) : undefined;
   }
   // Never pass nil as a transparent colour. Repair a stale background even
   // when the native foreground hasn't changed.
@@ -225,7 +229,7 @@ function apply(t) {
     ' 经典配色='+(t.applied===white ? '白字深底' : '黑字浅底');
   if (state!==report) {
     report=state;
-    log('NetHUD Contrast 1.3.0: '+state);
+    log('NetHUD Contrast 1.3.1: '+state);
   }
 }
 function tick() {
@@ -234,8 +238,8 @@ function tick() {
   try {
     if (!selectLine()) {
       restore();
-      if (++misses===6) log('NetHUD Contrast: 未找到顶部单行网速，请检查内置 NetHUD 是否已运行');
-      wait=misses<6 ? 1 : 29;
+      if (++misses===3) log('NetHUD Contrast: 未找到顶部单行网速，请检查内置 NetHUD 是否已运行');
+      wait=misses<3 ? 0 : 14;
       return;
     }
     misses=0;
@@ -243,7 +247,7 @@ function tick() {
     warned=false;
   } catch (e) {
     restore();
-    wait=9;
+    wait=4;
     if (!warned) log('NetHUD Contrast: '+e);
     warned=true;
   }
@@ -260,5 +264,5 @@ function configure(on) {
 }
 onSwitch(configure);
 onPrefs(()=>{ if(enabled) configure(true); });
-every(.5,tick);
+every(1,tick);
 configure(true);
