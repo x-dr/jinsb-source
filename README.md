@@ -6,10 +6,10 @@
 |---|---|---|---|---|
 | **DuoBar 双卡胶囊** | `local.duobar.capsule.dualsim` | `1.2.4` | Status Bar | Lober26（原作） / 非官方修改版 |
 | **NetHUD 网速对比度** | `local.nethud.contrast` | `1.3.2` | Status Bar | x-dr |
-| **Bounce It!** | `com.johndie.bounceit` | `1.0.1` | Home Screen | Jake James, Jond_ie（合并自 [Jond-ie/jinsb-repo](https://github.com/Jond-ie/jinsb-repo)） |
-| **FaceSkip** | `com.johndie.faceskip` | `1.0.0` | Lock Screen | Jond_ie（合并自 [Jond-ie/jinsb-repo](https://github.com/Jond-ie/jinsb-repo)） |
-| **PullOver Pro** | `com.johndie.pulloverpro` | `1.0.8` | System | c1d3r, Jond_ie（合并自 [Jond-ie/jinsb-repo](https://github.com/Jond-ie/jinsb-repo)） |
-| **Triggr Lite** | `com.johndie.triggrlite` | `1.0.6` | System | Jond_ie（合并自 [Jond-ie/jinsb-repo](https://github.com/Jond-ie/jinsb-repo)） |
+| **Bounce It! 应用回弹** | `com.johndie.bounceit` | `1.0.1` | Home Screen | Jake James, Jond_ie（合并自 [Jond-ie/jinsb-repo](https://github.com/Jond-ie/jinsb-repo)） |
+| **FaceSkip 免滑解锁** | `com.johndie.faceskip` | `1.0.0` | Lock Screen | Jond_ie（合并自 [Jond-ie/jinsb-repo](https://github.com/Jond-ie/jinsb-repo)） |
+| **PullOver Pro 悬浮多任务** | `com.johndie.pulloverpro` | `1.0.8` | System | c1d3r, Jond_ie（合并自 [Jond-ie/jinsb-repo](https://github.com/Jond-ie/jinsb-repo)） |
+| **Triggr Lite 实体按键增强** | `com.johndie.triggrlite` | `1.0.6` | System | Jond_ie（合并自 [Jond-ie/jinsb-repo](https://github.com/Jond-ie/jinsb-repo)） |
 
 ## 在 jinsb 中添加正式源
 

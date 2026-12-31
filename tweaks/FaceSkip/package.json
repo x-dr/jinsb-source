@@ -1,15 +1,15 @@
 {
   "id": "com.johndie.faceskip",
-  "name": "FaceSkip",
+  "name": "FaceSkip 免滑解锁",
   "version": "1.0.0",
   "author": "Jond_ie",
   "section": "Lock Screen",
-  "description": "Face ID opens the phone without a swipe.",
+  "description": "面容 ID 解锁后自动进入桌面，无需上滑；支持在有通知、播放媒体或开启手电筒时保留锁屏。",
   "prefs": [
-    { "key": "speed", "title": "Animation speed", "kind": "slider", "default": 1.5, "min": 1, "max": 3, "step": 0.25 },
-    { "kind": "note", "title": "1 is the stock speed." },
-    { "key": "notifications", "title": "Stay for notifications", "kind": "switch", "default": true },
-    { "key": "media", "title": "Stay while media plays", "kind": "switch", "default": true },
-    { "key": "flashlight", "title": "Stay while the flashlight is on", "kind": "switch", "default": false }
+    { "key": "speed", "title": "解锁动画倍速", "kind": "slider", "default": 1.5, "min": 1, "max": 3, "step": 0.25 },
+    { "kind": "note", "title": "1 为系统默认速度，数值越大动画越快。" },
+    { "key": "notifications", "title": "有锁屏通知时停留", "kind": "switch", "default": true },
+    { "key": "media", "title": "播放媒体时停留", "kind": "switch", "default": true },
+    { "key": "flashlight", "title": "开启手电筒时停留", "kind": "switch", "default": false }
   ]
 }

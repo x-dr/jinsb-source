@@ -1,12 +1,12 @@
 {
   "id": "com.johndie.bounceit",
-  "name": "Bounce It!",
+  "name": "Bounce It! 应用回弹",
   "version": "1.0.1",
   "author": "Jake James, Jond_ie",
   "section": "Home Screen",
-  "description": "Apps bounce as they open and close.",
+  "description": "打开和关闭 App 时附带弹性回弹动画，不影响多任务切换器原有动画；可自由调节回弹阻尼。",
   "prefs": [
-    { "key": "damping", "title": "Damping", "kind": "slider", "default": 0.6, "min": 0.4, "max": 0.9, "step": 0.02 },
-    { "kind": "note", "title": "Lower bounces more. 0.6 is recommended." }
+    { "key": "damping", "title": "弹性阻尼", "kind": "slider", "default": 0.6, "min": 0.4, "max": 0.9, "step": 0.02 },
+    { "kind": "note", "title": "数值越低回弹越明显，推荐 0.6。关闭 jinsb 后效果会持续到下次注销重启。" }
   ]
 }
