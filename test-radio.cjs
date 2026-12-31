@@ -208,12 +208,46 @@ fastTick();
 assert.equal(item.pct,66);assert.equal(item.cell2,3);assert.equal(item.charging,true);assert.equal(item.tint.id,'dark');
 assert.equal(convertCalls,convBefore);
 assert.equal(posCalls,posBefore);
-// If UIKit unhides the native battery, the 10s maintenance check immediately re-hides it via full path.
+// If UIKit unhides the native battery on wake/unlock, the VERY NEXT 1s tick re-hides it (no 10s wait).
 battery.hidden=false;
-for (let i=0;i<10;i++) fastTick();
+fastTick();
 assert.equal(battery.hidden,true);
+// If UIKit ever deactivates the vertical centerY constraint, fastTick immediately unpins and re-positions.
+let yActive=true, unpinned=false;
+item.pin={anchor:true,rules:[{setActive_(){unpinned=true}}],y:{isActive:()=>yActive}};
+const posBeforeY=posCalls;
+yActive=false;
+fastTick();
+assert.equal(unpinned,true);
+assert.equal(posCalls,posBeforeY+1);
+// When UIKit replaces _UIBatteryView on the same STUIStatusBar (Lock Screen wake / App -> Home),
+// track() immediately cleans up the old item's panel so it never strands at y=0 or blocks the new bar.
+let oldRemoved=false;
+const swapBar={toString:()=>'<STUIStatusBar: 0x01>',isKindOfClass_:c=>c==='STUIStatusBar',isEqual_(o){return o===this}};
+const oldBat={window:()=>barWin,isEqual_(o){return o===this},isDescendantOfView_:b=>b===swapBar,superview:()=>swapBar};
+const newBat={window:()=>barWin,isEqual_(o){return o===this},isDescendantOfView_:b=>b===swapBar,superview:()=>swapBar};
+const oldItem=ctx.track(oldBat);
+oldItem.attached=true;
+oldItem.ui={panel:{removeFromSuperview(){oldRemoved=true},setTranslatesAutoresizingMaskIntoConstraints_:noop}};
+const newItem=ctx.track(newBat);
+assert.equal(oldRemoved,true);
+assert.equal(oldItem.detached,true);
+assert.ok(newItem && newItem!==oldItem);
+// Leaving window (!battery.window()) also restores immediately.
+let leaveRemoved=false;
+newItem.attached=true;
+newItem.ui={panel:{removeFromSuperview(){leaveRemoved=true},setTranslatesAutoresizingMaskIntoConstraints_:noop}};
+newBat.window=()=>null;
+assert.equal(ctx.track(newBat),null);
+assert.equal(leaveRemoved,true);
+assert.equal(newItem.detached,true);
+vm.runInContext('items=items.filter(i=>!i.detached)',ctx);
+// An unattached bar whose window wakes up mounts on the very next 1s tick (no 10s wait).
+item.attached=false;item.error=null;battery.hidden=false;
+barWin.hidden=true;fastTick();assert.equal(item.attached,false);
+barWin.hidden=false;fastTick();assert.equal(item.attached,true);assert.equal(battery.hidden,true);
 item.pin=null;hasWifi=false;batteryState=0;percent=57;secondaryBars=2;check('LTE');
-console.log('1s fast probe, Wi-Fi incremental fast path, zero-spike 10s maintenance, and hidden-window skip verified.');
+console.log('1s fast probe, Wi-Fi fast path, lock-screen wake/swap cleanup, and y-constraint self-heal verified.');
 
 // Three-mode island avoidance (紧跟灵动岛 / 右侧居中 / 靠右对齐) and widened offsetX (-60..+60).
 let guidesAdded=0, guidesRemoved=0;

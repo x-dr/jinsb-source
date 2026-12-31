@@ -2,7 +2,7 @@
 
 自用 [jinsb](https://github.com/34306/jinsb) 状态栏插件正式源，包含两个可按需分别安装的插件：
 
-- **DuoBar 双卡胶囊** (`local.duobar.capsule.dualsim`, v1.2.3)：基于 Lober26 `DuoBar Capsule 1.1.0` 修改，新增双卡两排信号点、独立闪电图标、分层图像缓存、Wi-Fi 增量快路径与零毛刺维护、紧跟灵动岛 / 右侧居中 / 靠右对齐三种自动避让模式、副卡蜂窝数据识别与低电量模式黄环。
+- **DuoBar 双卡胶囊** (`local.duobar.capsule.dualsim`, v1.2.4)：基于 Lober26 `DuoBar Capsule 1.1.0` 修改，新增双卡两排信号点、独立闪电图标、分层图像缓存、Wi-Fi 增量快路径与零毛刺维护、紧跟灵动岛 / 右侧居中 / 靠右对齐三种自动避让模式、副卡蜂窝数据识别与低电量模式黄环。
 - **NetHUD 网速对比度** (`local.nethud.contrast`, v1.3.2)：配合内置 NetHUD 单行网速显示，低开销 1s 节拍与按需重绘，支持最低 20% 不透明度、动态深浅色自适应、重叠网速去重与稳定态 5 分钟低频扫描。
 
 ## 在 jinsb 中添加正式源
@@ -25,7 +25,7 @@ https://raw.githubusercontent.com/x-dr/jinsb-source/main/source.json
 
 ## 主要特性
 
-### DuoBar 双卡胶囊 (`1.2.3`)
+### DuoBar 双卡胶囊 (`1.2.4`)
 
 - **双卡信号点可调**：支持直径（4–7 px）、排间距（2–6 px）、垂直偏移（−3 ~ +4 px）；仅检测到单路信号时自动回退单排。
 - **极低主线程开销（零毛刺防掉帧）**：

@@ -25,7 +25,7 @@ function edit(before,after){
   if(js.split(before).length!==2) throw Error('匹配失败 '+before);
   js=js.replace(before,()=>after);
 }
-const version='1.2.3';
+const version='1.2.4';
 const nethudVersion='1.3.2';
 
 // 5. 百分比、闪电、网络图标各占固定区域。构建时生成 3 倍图的 16 级透明度，
@@ -495,7 +495,7 @@ edit(`      const half=width*factor/2;
             rules=[panel.widthAnchor().constraintEqualToConstant_(width),panel.heightAnchor().constraintEqualToConstant_(height),x,y,bound];
             initialX=Math.min(limit-half,edge+dx);
           }
-          item.pin={anchor,mode,alignMode,guide,rules,x,avoid,bound,dx,rx,half};
+          item.pin={anchor,mode,alignMode,guide,rules,x,y,avoid,bound,dx,rx,half};
           panel.setTranslatesAutoresizingMaskIntoConstraints_(false);
           if (!item.attached || wasGroup) panel.setCenter_([initialX,cy]);
           for (const rule of rules) rule.setActive_(true);
@@ -508,6 +508,9 @@ edit(`      const half=width*factor/2;
 
 edit('  const x=Math.min(limit-width*factor/2,(fixedX?bw-72:(left+right)/2)+offsetX);',
      "  const baseX=fixedX ? bw-72 : alignMode==='靠右对齐' ? bw-restRight-width*factor/2 : (left+right)/2;\n  const x=Math.min(limit-width*factor/2,baseX+offsetX);");
+
+edit('const valid=w>=15 && w<=48 && h>=8 && h<=24 && bx>bw*.52 && bx+w<=bw+1;',
+     'const valid=w>=15 && w<=48 && h>=8 && h<=24 && (by>=2 || bh<40) && bx>bw*.52 && bx+w<=bw+1;');
 
 // 5. 更新逻辑：超轻量增量路径（已挂载+AutoLayout+Wi-Fi 跳过几何与信号遍历）、复用探针状态、零毛刺 10s 维护、局部动画刷新。
 edit('  if (item.ui) item.ui.panel.removeFromSuperview();\n  item.attached=false;',
@@ -662,7 +665,9 @@ edit(`  for (const v of targets) {
   }
   item.error=null;`);
 
-edit(`  for (const item of items) {
+edit(`function track(battery) {
+  if (!battery.window()) return;
+  for (const item of items) {
     if (!battery.isEqual_(item.battery)) continue;
     if (battery.isDescendantOfView_(item.bar)) return;
     restore(item);
@@ -673,8 +678,19 @@ edit(`  for (const item of items) {
     if (!/^<STUIStatusBar:/.test(String(bar)) && !bar.isKindOfClass_('STUIStatusBar')) continue;
     items.push({bar,battery,hidden:new Set()});
     break;
-  }`,
-`  for (const item of items) {
+  }
+}`,
+`function track(battery) {
+  if (!battery.window()) {
+    for (const item of items) {
+      if (battery.isEqual_(item.battery)) {
+        restore(item);
+        item.detached=true;
+      }
+    }
+    return null;
+  }
+  for (const item of items) {
     if (!battery.isEqual_(item.battery)) continue;
     if (battery.isDescendantOfView_(item.bar)) return item;
     restore(item);
@@ -683,10 +699,19 @@ edit(`  for (const item of items) {
   let bar=battery.superview();
   for (let i=0; bar && i<14; i++,bar=bar.superview()) {
     if (!/^<STUIStatusBar:/.test(String(bar)) && !bar.isKindOfClass_('STUIStatusBar')) continue;
+    // Remove any previous DuoBar item on the same status bar (e.g. Lock Screen wake
+    // or App -> Home rebuilding _UIBatteryView) so its panel never strands at y=0.
+    for (const old of items) {
+      if (!old.detached && sameObj(old.bar,bar)) {
+        restore(old);
+        old.detached=true;
+      }
+    }
     const item={bar,battery,hidden:new Set()};
     items.push(item);
     return item;
-  }`);
+  }
+}`);
 
 edit(`    for (const v of batch) {
       try { track(v); } catch (e) { log('DuoBar: '+e); }
@@ -700,6 +725,7 @@ edit(`    for (const v of batch) {
         if (it && !changed.includes(it)) changed.push(it);
       } catch (e) { log('DuoBar: '+e); }
     }
+    items=items.filter(item=>!item.detached || item.hidden.size);
     if (!changed.length) return;
     refresh(changed);
     const unsettled=changed.filter(it=>items.includes(it) && (!it.attached || !it.pin));
@@ -787,14 +813,18 @@ every(.4,()=>{
 }
 function probeChanged(item) {
   const {bar,battery}=item;
-  if (bar.isHidden()) return false;
   const win=bar.window();
-  if (!win || !battery.window()) {
+  if (!win || !battery.window() || !battery.isDescendantOfView_(bar)) {
     item.detached=true;
     restore(item);
     return false;
   }
-  if (winHidden(win)) return false;
+  if (bar.isHidden() || winHidden(win)) return false;
+  if (item.pin?.y && typeof item.pin.y.isActive==='function' && !item.pin.y.isActive()) {
+    unpin(item); item.forceLayout=true; return true;
+  }
+  if (!battery.isHidden()) { item.forceLayout=true; return true; }
+  if (item.forceLayout) return true;
   const data=optional(bar,'currentData') || optional(bar,'currentAggregatedData');
   if (!data) return false;
   const st=readStatus(data,battery,item);
@@ -819,14 +849,18 @@ every(1,()=>{
   for (const item of items) {
     if (item.pending) continue;
     if (!item.attached) {
-      if (maintain && !item.bar.isHidden() && !winHidden(item.bar.window())) refresh([item]);
+      const win=item.bar.window();
+      if (!win || !item.battery.window() || !item.battery.isDescendantOfView_(item.bar)) {
+        item.detached=true;
+        restore(item);
+        reaped=true;
+        continue;
+      }
+      if (!item.bar.isHidden() && !winHidden(win) && (!item.error || maintain)) refresh([item]);
       continue;
     }
     if (probeChanged(item)) { refresh([item]); continue; }
-    if (item.detached) { reaped=true; continue; }
-    if (maintain && !item.bar.isHidden() && !winHidden(item.bar.window()) && !item.battery.isHidden()) {
-      refresh([item]);
-    }
+    if (item.detached) reaped=true;
   }
   if (reaped) items=items.filter(item=>!item.detached || item.hidden.size);
   if (!maintain) return;
