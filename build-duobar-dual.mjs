@@ -13,9 +13,14 @@ function edit(before,after){
   if(js.split(before).length!==2) throw Error('匹配失败 '+before);
   js=js.replace(before,()=>after);
 }
-edit("build = 'Capsule 1.1.0'", "build = 'Capsule Dual 1.1.0.2'");
-edit('function settings() {',`let dualSIM=true;
+edit("build = 'Capsule 1.1.0'", "build = 'Capsule Dual 1.1.0.3'");
+edit('function settings() {',`let dualSIM=true, dots;
+function pixelPref(key,fallback,min,max) {
+  const value=Number(pref(key) ?? fallback);
+  return Number.isFinite(value)?Math.max(min,Math.min(max,Math.round(value))):fallback;
+}
 function settings() {
+  dots=dotLayout(pixelPref('dotDiameter',5,4,7),pixelPref('dotGap',5,2,6),pixelPref('dotShift',0,-3,4));
   dualSIM=Boolean(pref('dualSIM') ?? true);`);
 // 1. 两个系统条目按返回顺序排列。保留 0 格，不将它误认为未启用。
 // 如果只有一个条目可用，沿用原来的单排样式。
@@ -33,20 +38,46 @@ function networkText(v) {`);
 edit('const wifi=wifiEntry?signal(wifiEntry,3):-1, cell=signal(data.cellularEntry(),4);',`const wifi=wifiEntry?signal(wifiEntry,3):-1;
   const [cell,cell2]=readLines(data);
   if (cell<0 && !optional(data,'cellularEntry')) throw Error('missing cellular data');`);
-// 2. 只改变底边开口中的圆点，不改变面板尺寸或横向定位。
-edit('function masks(percent,wifi,cell,showPercent=true)', 'function masks(percent,wifi,cell,showPercent=true,cell2=-1)');
-edit(`        const cy=ring ? (k===0 || k===3 ? 30 : 31.8) : 19.8;
-        fg=Math.max(fg,dot(dx-offset,y-cy,ring?1.52:1.34)*(k<cell?1:.32));`,
-`        if (cell2>=0) {
-          fg=Math.max(fg,
-            dot(dx-offset,y-17.9,1.02)*(k<cell ? 1 : .32),
-            dot(dx-offset,y-20.8,1.02)*(k<cell2 ? 1 : .32));
-        } else {
-          fg=Math.max(fg,dot(dx-offset,y-19.8,1.34)*(k<cell ? 1 : .32));
-        }`);
+// 2. 双卡圆点在 3 倍图层中单独画。只延长前景图的底部，保持电量、网络和胶囊锚点不变。
+edit('function png(rows) {','function png(rows, pixelsHigh=height*scale) {');
+edit('concat(word(height*scale),[8,3,0,0,0])','concat(word(pixelsHigh),[8,3,0,0,0])');
+edit('function masks(percent,wifi,cell,showPercent=true) {',`const inkHeight=height+3;
+function dotLayout(diameter,gap,shift) {
+  // Top edge at least two pixels below the centered Wi-Fi symbol.
+  const top=Math.max(49,59-diameter-Math.floor(gap/2)+shift);
+  return {diameter,gap,top,bottom:top+diameter+gap,key:[diameter,gap,top].join('/')};
+}
+function drawRows(ink,first,second,layout) {
+  const stride=width*scale+1;
+  const {diameter:d,top,bottom}=layout;
+  const r=d/2;
+  for (let k=0;k<4;k++) {
+    const cx=(width/2+(k-1.5)*5)*scale;
+    for (let j=0;j<d;j++) {
+      const dy=j+.5-r;
+      const upper=(top+j)*stride+1;
+      const lower=(bottom+j)*stride+1;
+      for (let i=Math.floor(cx-r);i<cx+r;i++) {
+        const dx=i+.5-cx;
+        const opacity=Math.min(1,Math.max(0,r+.5-Math.sqrt(dx*dx+dy*dy)));
+        ink[upper+i]=Math.round(opacity*(k<first?15:5));
+        ink[lower+i]=Math.round(opacity*(k<second?15:5));
+      }
+    }
+  }
+}
+function masks(percent,wifi,cell,showPercent=true,cell2=-1) {`);
+edit('      for (let k=0;k<4;k++) {\n        const offset=', '      if (cell2<0 && y>=18 && Math.abs(dx)<10) for (let k=0;k<4;k++) {\n        const offset=');
+edit('  return [png(ink),png(charge),wifi>=0?png(wireless):null];',`  const rows=inkHeight*scale;
+  while (ink.length<rows*(width*scale+1)) ink.push(0);
+  if (cell2>=0) drawRows(ink,cell,cell2,dots);
+  return [png(ink,rows),png(charge),wifi>=0?png(wireless):null];`);
+edit(`  const images=[0,1].map(()=>{
+    const v=cls('UIImageView').alloc().initWithFrame_(frame);`,`  const images=[[0,0,width,inkHeight],frame].map(rect=>{
+    const v=cls('UIImageView').alloc().initWithFrame_(rect);`);
 // 3. 第二路强度变化时重绘，沿用原版的刷新频率。
 edit('[wifi>=0,cell>=0]', '[wifi>=0,cell>=0,cell2>=0]');
-edit('[pct,displayWifi,cell,charging,showPercent,radio]', '[pct,displayWifi,cell,cell2,charging,showPercent,radio]');
+edit('[pct,displayWifi,cell,charging,showPercent,radio]', '[pct,displayWifi,cell,cell2,charging,showPercent,radio,cell2>=0?dots.key:null]');
 edit('masks(pct,displayWifi,cell,showPercent)', 'masks(pct,displayWifi,cell,showPercent,cell2)');
 edit("const status=radio || 'Wi-Fi';","const status=(radio || 'Wi-Fi')+' rows='+(cell2>=0?2:1);");
 edit(' cell=${cell} display=', ' cell=${cell} cell2=${cell2} display=');
@@ -115,9 +146,13 @@ const notes=['偏移量在所有模式生效。锁定后以屏幕右侧定位，
 const prefs=[
  {key:'dualSIM',kind:'switch',title:'显示双卡信号',default:true},
  {kind:'note',title:'按系统返回的顺序显示两排信号点，不固定对应物理卡槽。只读到一路时显示单排。'},
+ {key:'dotDiameter',kind:'slider',title:'圆点直径（px）',default:5,min:4,max:7,step:1},
+ {key:'dotGap',kind:'slider',title:'两排净间距（px）',default:5,min:2,max:6,step:1},
+ {key:'dotShift',kind:'slider',title:'向上（−）／向下（+），px',default:0,min:-3,max:4,step:1},
+ {kind:'note',title:'以上三项只调整双排信号点。按 3 倍图计算，胶囊大小为 100% 时 3 px 等于 1 pt。向上移动时会自动避开 Wi-Fi 图标。'},
  ...pkg.prefs.map(p=>({...p,title:names[p.key]||notes.shift()||p.title}))
 ];
-const patched={...pkg,id:'local.duobar.capsule.dualsim',name:'DuoBar Capsule 双卡测试版',version:'1.1.0.2',author:'Lober26（原作） / 非官方修改版',description:'基于 Capsule 1.1.0。启用前请关闭原版 Ring 和 Capsule。支持双排信号。改进 5G 识别，取消默认 LTE，网络标签待实机验证。',prefs,script:js};
+const patched={...pkg,id:'local.duobar.capsule.dualsim',name:'DuoBar Capsule 双卡测试版',version:'1.1.0.3',author:'Lober26（原作） / 非官方修改版',description:'基于 Capsule 1.1.0。启用前请关闭原版 Ring 和 Capsule。新增双卡圆点大小、行间距和上下偏移。保留 5G、Wi-Fi 及原有胶囊定位设置。',prefs,script:js};
 const out={name:'DuoBar 双卡 · 本地测试',description:'非官方个人测试版，原作 Lober26。',packages:[patched]};
 writeFileSync('duobar-dual.json',JSON.stringify(out,null,2)+'\n',{flag:'wx'});
 console.log('已生成 duobar-dual.json');

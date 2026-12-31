@@ -3,9 +3,10 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const pkg=require('./duobar-dual.json').packages[0];
 let as4G=false,settingsChanged;
+const dotPrefs={};
 const noop=()=>{};
 const ctx=vm.createContext({
-  hook:()=>false,views:()=>[],pref:key=>key==='use4G'?as4G:undefined,
+  hook:()=>false,views:()=>[],pref:key=>key==='use4G'?as4G:dotPrefs[key],
   onPrefs:fn=>settingsChanged=fn,onSwitch:noop,every:noop,log:noop,
   cls:()=>({systemRedColor:noop,systemGreenColor:noop,labelColor:noop})
 });
@@ -54,3 +55,15 @@ hasWifi=true;check('Wi-Fi');assert.equal(badge.hidden,false);
 hasWifi=false;primary=10;check('5G');
 primary=null;check('—');
 console.log('Radio checks passed, including 10 consecutive status bar updates.');
+
+// Redraw a mounted indicator on slider changes with unchanged radio and battery.
+primary=10;
+check('5G');
+for(const [key,value] of [['dotDiameter',6],['dotGap',3],['dotShift',2]]) {
+  const old=item.key;
+  dotPrefs[key]=value;
+  settingsChanged();
+  check('5G');
+  assert.notEqual(item.key,old);
+}
+console.log('All three dot sliders invalidate the image cache.');
