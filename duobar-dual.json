@@ -1,6 +1,6 @@
 {
-  "name": "DuoBar 双卡 · 本地测试",
-  "description": "双卡胶囊与 NetHUD 网速对比度可分别安装。",
+  "name": "jinsb 插件合集",
+  "description": "自用 jinsb 状态栏插件合集，包含 DuoBar 双卡胶囊与 NetHUD 网速对比度，可按需分别安装。",
   "packages": [
     {
       "id": "local.duobar.capsule.dualsim",

@@ -1,17 +1,27 @@
-# jinsb-source
+# jinsb 插件合集
 
-自用 [jinsb](https://github.com/34306/jinsb) 状态栏插件源，包含两个可分别安装的插件：
+自用 [jinsb](https://github.com/34306/jinsb) 状态栏插件正式源，包含两个可按需分别安装的插件：
 
 - **DuoBar 双卡胶囊** (`local.duobar.capsule.dualsim`, v1.2.3)：基于 Lober26 `DuoBar Capsule 1.1.0` 修改，新增双卡两排信号点、独立闪电图标、分层图像缓存、Wi-Fi 增量快路径与零毛刺维护、紧跟灵动岛 / 右侧居中 / 靠右对齐三种自动避让模式、副卡蜂窝数据识别与低电量模式黄环。
 - **NetHUD 网速对比度** (`local.nethud.contrast`, v1.3.2)：配合内置 NetHUD 单行网速显示，低开销 1s 节拍与按需重绘，支持最低 20% 不透明度、动态深浅色自适应、重叠网速去重与稳定态 5 分钟低频扫描。
 
-## 在 jinsb 中添加源
+## 在 jinsb 中添加正式源
+
+**推荐地址（GitHub Pages）：**
 
 ```text
-https://raw.githubusercontent.com/x-dr/jinsb-source/main/duobar-dual.json
+https://x-dr.github.io/jinsb-source/source.json
 ```
 
-> 启用 **DuoBar 双卡胶囊** 前，请先关闭原版 DuoBar Ring 和 DuoBar Capsule。
+**备用地址（GitHub Raw）：**
+
+```text
+https://raw.githubusercontent.com/x-dr/jinsb-source/main/source.json
+```
+
+- 在线介绍页：[https://x-dr.github.io/jinsb-source/](https://x-dr.github.io/jinsb-source/)
+- 旧地址 `duobar-dual.json` 保持与 `source.json` 同步兼容，且插件 ID 不变；已安装用户可直接切换新源地址而不会丢失现有配置。
+- 启用 **DuoBar 双卡胶囊** 前，请先关闭原版 DuoBar Ring 和 DuoBar Capsule。
 
 ## 主要特性
 
@@ -40,10 +50,10 @@ https://raw.githubusercontent.com/x-dr/jinsb-source/main/duobar-dual.json
 # 运行全部单元测试
 npm test
 
-# 基于上游 Lober26 stable-en.json 重新构建并覆盖 duobar-dual.json
+# 基于上游 Lober26 stable-en.json 重新构建 source.json（并同步更新 duobar-dual.json）
 node build-duobar-dual.mjs stable-en.json --force
 
-# 校验 duobar-dual.json 是否与构建脚本及 nethud-contrast.js 一致
+# 校验 source.json、duobar-dual.json 与源码是否一致
 node build-duobar-dual.mjs stable-en.json --check
 ```
 

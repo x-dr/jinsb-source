@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const zlib=require('node:zlib');
-const pkg=require('./duobar-dual.json').packages[0];
+const pkg=require('./source.json').packages[0];
 const noop=()=>{};
 const cls=()=>({
   alloc:()=>({initWithFrame_:frame=>({

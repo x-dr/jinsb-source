@@ -1,6 +1,6 @@
 // Run with node test-dots.cjs. Exercise the generated script without a phone.
 const assert=require('node:assert/strict'), vm=require('node:vm'), zlib=require('node:zlib');
-const pkg=require('./duobar-dual.json').packages[0];
+const pkg=require('./source.json').packages[0];
 const prefs={},noop=()=>{};
 let changed;
 const ctx=vm.createContext({hook:()=>false,views:()=>[],pref:k=>prefs[k],onPrefs:f=>changed=f,onSwitch:noop,every:noop,log:noop});

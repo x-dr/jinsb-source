@@ -1,6 +1,8 @@
 // Run node test-nethud.cjs. Exercises only the packaged script with local mock UIKit objects.
 const assert=require('node:assert/strict'), vm=require('node:vm'), fs=require('node:fs');
-const pkg=require('./duobar-dual.json').packages.find(p=>p.id==='local.nethud.contrast');
+const sourceRaw=fs.readFileSync(__dirname+'/source.json','utf8');
+assert.equal(sourceRaw,fs.readFileSync(__dirname+'/duobar-dual.json','utf8'));
+const pkg=JSON.parse(sourceRaw).packages.find(p=>p.id==='local.nethud.contrast');
 assert.equal(pkg.script,fs.readFileSync(__dirname+'/nethud-contrast.js','utf8'));
 const prefs=Object.fromEntries(pkg.prefs.filter(p=>p.key).map(p=>[p.key,p.default]));
 let tick,changed,toggle,windows=[],fallback=false,scans=0;

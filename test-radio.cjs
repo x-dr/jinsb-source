@@ -1,7 +1,7 @@
 // Run with node test-radio.cjs. Mock UIKit only, no device or network required.
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
-const pkg=require('./duobar-dual.json').packages[0];
+const pkg=require('./source.json').packages[0];
 let as4G=false,settingsChanged,fastTick;
 const extraPrefs={};
 const noop=()=>{};

@@ -5,13 +5,13 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {Script} from 'node:vm';
 import {createHash} from 'node:crypto';
 
-let inputPath='stable-en.json', outputPath='duobar-dual.json', force=false, checkOnly=false;
+let inputPath='stable-en.json', outputPath='source.json', customOut=false, force=false, checkOnly=false;
 for (let i=2;i<process.argv.length;i++) {
   const arg=process.argv[i];
   if (arg==='--force' || arg==='-f') force=true;
   else if (arg==='--check') checkOnly=true;
-  else if (arg==='--out' && process.argv[i+1]) outputPath=process.argv[++i];
-  else if (arg.startsWith('--out=')) outputPath=arg.slice(6);
+  else if (arg==='--out' && process.argv[i+1]) { outputPath=process.argv[++i]; customOut=true; }
+  else if (arg.startsWith('--out=')) { outputPath=arg.slice(6); customOut=true; }
   else if (!arg.startsWith('-')) inputPath=arg;
   else throw Error('未知参数: '+arg);
 }
@@ -886,13 +886,22 @@ const contrast={
   script:readFileSync(new URL('./nethud-contrast.js',import.meta.url),'utf8')
 };
 new Script(contrast.script);
-const out={name:'DuoBar 双卡 · 本地测试',description:'双卡胶囊与 NetHUD 网速对比度可分别安装。',packages:[patched,contrast]};
+const out={
+  name:'jinsb 插件合集',
+  description:'自用 jinsb 状态栏插件合集，包含 DuoBar 双卡胶囊与 NetHUD 网速对比度，可按需分别安装。',
+  packages:[patched,contrast]
+};
 const serialized=JSON.stringify(out,null,2)+'\n';
+const targets=customOut ? [outputPath] : [outputPath,'duobar-dual.json'];
 if (checkOnly) {
-  const existing=readFileSync(outputPath,'utf8');
-  if (existing!==serialized) throw Error(outputPath+' 与构建产物不一致，请运行构建脚本更新。');
-  console.log('校验通过：'+outputPath+' 与源码一致');
+  for (const file of targets) {
+    const existing=readFileSync(file,'utf8');
+    if (existing!==serialized) throw Error(file+' 与构建产物不一致，请运行构建脚本更新。');
+  }
+  console.log('校验通过：'+targets.join('、')+' 与源码一致');
 } else {
-  writeFileSync(outputPath,serialized,force ? undefined : {flag:'wx'});
-  console.log('已生成 '+outputPath);
+  for (const file of targets) {
+    writeFileSync(file,serialized,force ? undefined : {flag:'wx'});
+  }
+  console.log('已生成 '+targets.join('、'));
 }

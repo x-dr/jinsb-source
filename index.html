@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>jinsb 插件合集</title>
+  <meta name="description" content="自用 jinsb 状态栏插件合集，包含 DuoBar 双卡胶囊与 NetHUD 网速对比度，可按需分别安装。">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg-light: #f2f2f7;
+      --bg-dark: #000000;
+      --card-light: #ffffff;
+      --card-dark: #1c1c1e;
+      --surface-light: #f5f5f7;
+      --surface-dark: #2c2c2e;
+      --border-light: rgba(60, 60, 67, 0.12);
+      --border-dark: rgba(235, 235, 245, 0.14);
+      --text-light: #1c1c1e;
+      --text-dark: #f2f2f7;
+      --muted-light: #636366;
+      --muted-dark: #aeaeb2;
+      --accent-light: #007aff;
+      --accent-dark: #0a84ff;
+      --success-light: #248a3d;
+      --success-dark: #30d158;
+
+      --bg: var(--bg-light);
+      --card: var(--card-light);
+      --surface: var(--surface-light);
+      --border: var(--border-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --accent: var(--accent-light);
+      --success: var(--success-light);
+
+      @media (prefers-color-scheme: dark) {
+        --bg: var(--bg-dark);
+        --card: var(--card-dark);
+        --surface: var(--surface-dark);
+        --border: var(--border-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --accent: var(--accent-dark);
+        --success: var(--success-dark);
+      }
+
+      @supports (color: light-dark(white, black)) {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --card: light-dark(var(--card-light), var(--card-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+        --success: light-dark(var(--success-light), var(--success-dark));
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 40px 20px 64px;
+    }
+
+    header {
+      margin-bottom: 28px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    section {
+      margin-top: 24px;
+    }
+
+    h2 {
+      margin: 0 0 10px 4px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
+
+    .url-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .url-box {
+      flex: 1 1 260px;
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 13px;
+      word-break: break-all;
+      user-select: all;
+    }
+
+    .btn {
+      appearance: none;
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #ffffff;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn:hover { opacity: 0.9; }
+    .btn:active { transform: scale(0.98); }
+    .btn.copied { background: var(--success); }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .hint {
+      margin: 10px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .hint a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .hint a:hover { text-decoration: underline; }
+
+    .plugin-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .plugin-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .plugin-name {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 650;
+    }
+
+    .plugin-ver {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .plugin-meta {
+      margin: 0 0 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .plugin-desc {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .status {
+      min-height: 20px;
+      margin: 8px 0 0;
+      font-size: 13px;
+      color: var(--success);
+    }
+
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="badge">jinsb 正式插件源</span>
+      <h1 id="repo-name">jinsb 插件合集</h1>
+      <p id="repo-desc" class="subtitle">自用 jinsb 状态栏插件合集，包含 DuoBar 双卡胶囊与 NetHUD 网速对比度，可按需分别安装。</p>
+    </header>
+
+    <section aria-labelledby="subscribe-heading">
+      <h2 id="subscribe-heading">在 jinsb 中添加源</h2>
+      <div class="card">
+        <div class="url-row">
+          <code id="source-url" class="url-box">https://x-dr.github.io/jinsb-source/source.json</code>
+          <button type="button" class="btn" id="copy-main" data-copy="https://x-dr.github.io/jinsb-source/source.json">复制源地址</button>
+          <a class="btn btn-secondary" href="./source.json" style="text-decoration:none;">查看 JSON</a>
+        </div>
+        <p class="status" id="copy-status" role="status" aria-live="polite"></p>
+        <p class="hint">
+          备用 Raw 地址：
+          <a href="https://raw.githubusercontent.com/x-dr/jinsb-source/main/source.json">raw.githubusercontent.com/x-dr/jinsb-source/main/source.json</a>
+          · 原 <code>duobar-dual.json</code> 地址保持同步兼容，已安装插件无需卸载重装。
+        </p>
+      </div>
+    </section>
+
+    <section aria-labelledby="plugins-heading">
+      <h2 id="plugins-heading">收录插件</h2>
+      <div id="plugins" class="plugin-list">
+        <article class="card">
+          <div class="plugin-head">
+            <h3 class="plugin-name">DuoBar 双卡胶囊</h3>
+            <span class="plugin-ver">v1.2.3</span>
+          </div>
+          <p class="plugin-meta">ID: local.duobar.capsule.dualsim · Lober26（原作） / 非官方修改版</p>
+          <p class="plugin-desc">在状态栏胶囊中显示电量、双卡信号和 Wi-Fi 或蜂窝网络类型。分层图像缓存、Wi-Fi 增量快路径、自动跳过隐藏状态栏与低开销 1s 刷新，支持紧跟灵动岛 / 右侧居中 / 靠右对齐、副卡蜂窝数据识别与低电量模式黄环。</p>
+        </article>
+        <article class="card">
+          <div class="plugin-head">
+            <h3 class="plugin-name">NetHUD 网速对比度</h3>
+            <span class="plugin-ver">v1.3.2</span>
+          </div>
+          <p class="plugin-meta">ID: local.nethud.contrast · x-dr</p>
+          <p class="plugin-desc">按网速文字颜色搭配半透明底色，低开销 1s 节拍与按需重绘，支持最低 20% 不透明度、动态深浅色自适应与稳定态低频扫描。只使用内置 NetHUD 的顶部单行布局，无需安装 DuoBar。</p>
+        </article>
+      </div>
+    </section>
+
+    <footer>
+      <a href="https://github.com/x-dr/jinsb-source">GitHub 仓库</a>
+    </footer>
+  </main>
+
+  <script>
+    const copyBtn = document.getElementById('copy-main');
+    const statusEl = document.getElementById('copy-status');
+    copyBtn.addEventListener('click', async () => {
+      const url = copyBtn.dataset.copy;
+      try {
+        await navigator.clipboard.writeText(url);
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(document.getElementById('source-url'));
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        document.execCommand('copy');
+        sel.removeAllRanges();
+      }
+      copyBtn.classList.add('copied');
+      copyBtn.textContent = '已复制';
+      statusEl.textContent = '已复制正式源地址，可直接在 jinsb「源」页面粘贴添加。';
+      setTimeout(() => {
+        copyBtn.classList.remove('copied');
+        copyBtn.textContent = '复制源地址';
+      }, 2000);
+    });
+
+    fetch('./source.json', { cache: 'no-cache' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (!data || !Array.isArray(data.packages)) return;
+        if (data.name) {
+          document.getElementById('repo-name').textContent = data.name;
+          document.title = data.name;
+        }
+        if (data.description) document.getElementById('repo-desc').textContent = data.description;
+        const list = document.getElementById('plugins');
+        list.replaceChildren();
+        for (const pkg of data.packages) {
+          const card = document.createElement('article');
+          card.className = 'card';
+          const head = document.createElement('div');
+          head.className = 'plugin-head';
+          const name = document.createElement('h3');
+          name.className = 'plugin-name';
+          name.textContent = pkg.name || pkg.id;
+          const ver = document.createElement('span');
+          ver.className = 'plugin-ver';
+          ver.textContent = 'v' + (pkg.version || '');
+          head.append(name, ver);
+
+          const meta = document.createElement('p');
+          meta.className = 'plugin-meta';
+          meta.textContent = 'ID: ' + pkg.id + (pkg.author ? ' · ' + pkg.author : '');
+
+          const desc = document.createElement('p');
+          desc.className = 'plugin-desc';
+          desc.textContent = pkg.description || '';
+
+          card.append(head, meta, desc);
+          list.append(card);
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>
