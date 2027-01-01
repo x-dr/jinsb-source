@@ -1,0 +1,42 @@
+{
+  "id": "com.yv5b0.minibar",
+  "name": "MiniBar 迷你指示条",
+  "version": "1.1",
+  "author": "YV5B0",
+  "description": "缩短或调细屏幕底部的主屏幕指示条，保留原有手势。",
+  "section": "Home Bar",
+  "prefs": [
+    {
+      "key": "longueur",
+      "title": "长度（%）",
+      "kind": "slider",
+      "default": 50,
+      "min": 20,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "key": "epaisseur",
+      "title": "粗细（%）",
+      "kind": "slider",
+      "default": 80,
+      "min": 40,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "key": "verrouille",
+      "title": "同时应用于锁屏",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "kind": "note",
+      "title": "100% 为原始尺寸。BatteryBar 会覆盖指示条，请先关闭它再查看效果。"
+    },
+    {
+      "kind": "note",
+      "title": "作者 YV5B0 · X @YV5B0"
+    }
+  ]
+}

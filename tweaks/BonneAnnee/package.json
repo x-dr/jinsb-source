@@ -1,0 +1,36 @@
+{
+  "id": "com.yv5b0.bonneannee",
+  "name": "新年快乐 2027 🎆",
+  "version": "1.1",
+  "author": "YV5B0",
+  "description": "显示新年祝福横幅和彩纸飘落动画，可自定义祝福语并重播。",
+  "section": "节日",
+  "prefs": [
+    {
+      "key": "revoir",
+      "title": "重新播放",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "confettis",
+      "title": "彩纸动画",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "texte",
+      "title": "祝福语",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "kind": "note",
+      "title": "留空时按系统语言显示新年祝福。"
+    },
+    {
+      "kind": "note",
+      "title": "作者 YV5B0 · X @YV5B0"
+    }
+  ]
+}

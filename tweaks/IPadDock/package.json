@@ -1,0 +1,18 @@
+{
+  "id": "com.yv5b0.ipaddock",
+  "name": "iPad Dock 平板式程序坞",
+  "version": "1.9",
+  "author": "kolbicz, Banana, YV5B0",
+  "description": "在 iPhone 上使用带最近使用应用的 iPad 风格程序坞，隐藏坞内的资源库入口。移植自 Cyanide-terminus。",
+  "section": "Dock",
+  "prefs": [
+    {
+      "kind": "note",
+      "title": "启用后，App 资源库中的分组可能无法打开。恢复原程序坞时，请先关闭插件再重启桌面。请勿与 ArcDock 或 ClearDock 同时使用。"
+    },
+    {
+      "kind": "note",
+      "title": "改编自 kolbicz 的 Cyanide-terminus，原作 Banana。由 YV5B0 移植至 jinsb，采用 AGPL v3。"
+    }
+  ]
+}

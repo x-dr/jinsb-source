@@ -1,0 +1,66 @@
+{
+  "id": "fr.yv5b0.barrebatterie",
+  "name": "BatteryBar 电量指示条",
+  "version": "1.2",
+  "author": "YV5B0",
+  "description": "在桌面、应用和锁屏底部常显主屏幕指示条，用填充长度显示剩余电量。",
+  "section": "Home Bar",
+  "prefs": [
+    {
+      "key": "longueur",
+      "title": "长度",
+      "kind": "slider",
+      "default": 160,
+      "min": 156,
+      "max": 320,
+      "step": 2
+    },
+    {
+      "key": "epaisseur",
+      "title": "粗细",
+      "kind": "slider",
+      "default": 5,
+      "min": 3,
+      "max": 16,
+      "step": 0.5
+    },
+    {
+      "key": "chiffre",
+      "title": "显示电量百分比",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "anime",
+      "title": "充电时播放动画",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "fond",
+      "title": "背景色",
+      "kind": "choice",
+      "default": "Dark gray",
+      "options": [
+        "Dark gray",
+        "Light gray",
+        "Black",
+        "White"
+      ]
+    },
+    {
+      "key": "couleur",
+      "title": "自定义颜色（如 #30D158）",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "kind": "note",
+      "title": "默认电量高于 50% 时为绿色，降至 50% 时变为橙色，降至 20% 时变为红色。低电量模式下为黄色。自定义颜色留空可保留此规则。"
+    },
+    {
+      "kind": "note",
+      "title": "作者 YV5B0 · X @YV5B0"
+    }
+  ]
+}

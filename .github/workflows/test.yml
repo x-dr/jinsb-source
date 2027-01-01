@@ -23,14 +23,15 @@ jobs:
             assert.equal(raw, fs.readFileSync('duobar-dual.json', 'utf8'));
             const pkg = JSON.parse(raw);
             assert.equal(pkg.name, 'jinsb 插件合集');
-            assert.ok(Array.isArray(pkg.packages) && pkg.packages.length === 6);
+            assert.ok(Array.isArray(pkg.packages) && pkg.packages.length === 17);
+            assert.equal(new Set(pkg.packages.map(p => p.id)).size, pkg.packages.length);
             for (const p of pkg.packages) {
               new vm.Script(p.script);
               if (p.icon) assert.ok(fs.existsSync(p.icon), 'Missing icon ' + p.icon);
             }
             const nethud = pkg.packages.find(p => p.id === 'local.nethud.contrast');
             assert.equal(nethud.script, fs.readFileSync('nethud-contrast.js', 'utf8'));
-            console.log('Manifest (6 packages), legacy mirror, icons, and script syntax check passed.');
+            console.log('Manifest (17 packages), legacy mirror, icons, and script syntax check passed.');
           "
       - name: Run all unit tests
         run: npm test

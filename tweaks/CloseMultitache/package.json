@@ -1,0 +1,46 @@
+{
+  "id": "fr.yv5b0.toutfermer",
+  "name": "CloseMultitâche 一键清理后台",
+  "version": "1.8",
+  "author": "YV5B0",
+  "description": "在多任务界面添加圆形玻璃质感按钮，一键关闭应用，可设置保留名单。",
+  "section": "App Switcher",
+  "prefs": [
+    {
+      "key": "style",
+      "title": "主题",
+      "kind": "choice",
+      "default": "Clear",
+      "options": [
+        "Clear",
+        "Red"
+      ]
+    },
+    {
+      "key": "position",
+      "title": "按钮位置",
+      "kind": "choice",
+      "default": "Bottom",
+      "options": [
+        "Bottom",
+        "Top",
+        "Bottom left",
+        "Bottom right"
+      ]
+    },
+    {
+      "key": "garder",
+      "title": "保留的应用",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "kind": "note",
+      "title": "用英文逗号分隔应用名，例如 WhatsApp, Waze。正在播放音乐的应用、jinsb 和 Cyanide 始终保留。"
+    },
+    {
+      "kind": "note",
+      "title": "作者 YV5B0 · X @YV5B0"
+    }
+  ]
+}

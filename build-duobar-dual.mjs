@@ -991,7 +991,7 @@ const community=loadCommunityTweaks();
 const out={
   name:'jinsb 插件合集',
   icon:'icons/source.png',
-  description:'jinsb 状态栏与系统插件合集，收录 DuoBar 双卡胶囊、NetHUD 网速对比度，以及 Bounce It!、FaceSkip、PullOver Pro、Triggr Lite（来自 Jond_ie），可按需分别安装。',
+  description:'收录 17 个可独立安装的 jinsb 插件，涵盖双卡信号、实时网速、天气时钟、通知角标、程序坞和多任务管理。',
   packages:[patched,contrast,...community.packages]
 };
 // Maintained here directly. Community icons are copied from tweaks/ below.

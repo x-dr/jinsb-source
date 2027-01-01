@@ -1,0 +1,124 @@
+{
+  "id": "fr.perso.horloge",
+  "name": "Lunajin 多语言锁屏时钟",
+  "version": "1.3.1",
+  "author": "YV5B0",
+  "description": "在锁屏上显示日期、时间和电量，支持 17 种语言。灵感来自 Skylo 的 Lunajin。",
+  "section": "Lock Screen",
+  "prefs": [
+    {
+      "key": "langue",
+      "title": "语言",
+      "kind": "choice",
+      "default": "Automatic",
+      "options": [
+        "Automatic",
+        "Français",
+        "English",
+        "Español",
+        "Deutsch",
+        "Italiano",
+        "Português",
+        "Nederlands",
+        "Polski",
+        "Türkçe",
+        "Русский",
+        "Українська",
+        "العربية",
+        "Tiếng Việt",
+        "简体中文",
+        "繁體中文",
+        "日本語",
+        "한국어"
+      ]
+    },
+    {
+      "key": "position",
+      "title": "对齐方式",
+      "kind": "choice",
+      "default": "Left",
+      "options": [
+        "Left",
+        "Center",
+        "Right"
+      ]
+    },
+    {
+      "key": "voirDate",
+      "title": "显示日期",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "voirBatterie",
+      "title": "显示电量",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "batterieCentree",
+      "title": "电量在时间下方居中",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "tailleHeure",
+      "title": "时间字号",
+      "kind": "slider",
+      "default": 72,
+      "min": 40,
+      "max": 110,
+      "step": 1
+    },
+    {
+      "key": "tailleTexte",
+      "title": "文字字号",
+      "kind": "slider",
+      "default": 22,
+      "min": 12,
+      "max": 34,
+      "step": 1
+    },
+    {
+      "key": "haut",
+      "title": "垂直偏移",
+      "kind": "slider",
+      "default": 0,
+      "min": -40,
+      "max": 200,
+      "step": 1
+    },
+    {
+      "key": "marge",
+      "title": "侧边距",
+      "kind": "slider",
+      "default": 24,
+      "min": 0,
+      "max": 80,
+      "step": 1
+    },
+    {
+      "key": "opacite",
+      "title": "不透明度（%）",
+      "kind": "slider",
+      "default": 100,
+      "min": 10,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "key": "couleur",
+      "title": "颜色（如 #FFFFFF）",
+      "kind": "text",
+      "default": "#FFFFFF"
+    },
+    {
+      "kind": "note",
+      "title": "会隐藏原时钟附带的小组件。请勿与原版 Lunajin 或 WeatherTime 同时启用。"
+    },
+    {
+      "kind": "note",
+      "title": "作者 YV5B0 · X @YV5B0"
+    }
+  ]
+}

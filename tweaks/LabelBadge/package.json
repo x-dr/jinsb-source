@@ -1,0 +1,87 @@
+{
+  "id": "com.yv5b0.labelbadge",
+  "name": "LabelBadge 通知标签",
+  "version": "1.2",
+  "author": "YV5B0",
+  "description": "将角标替换为图标下方的彩色文字或短线。灵感来自 NoisyFlake 的 CozyBadges。",
+  "section": "Home Screen",
+  "prefs": [
+    {
+      "key": "style",
+      "title": "样式",
+      "kind": "choice",
+      "default": "Label",
+      "options": [
+        "Label",
+        "Bar"
+      ]
+    },
+    {
+      "key": "texte",
+      "title": "标签文字",
+      "kind": "choice",
+      "default": "3 messages",
+      "options": [
+        "3 messages",
+        "Name (3)",
+        "3"
+      ]
+    },
+    {
+      "key": "taille",
+      "title": "短线大小（%）",
+      "kind": "slider",
+      "default": 100,
+      "min": 50,
+      "max": 200,
+      "step": 10
+    },
+    {
+      "key": "unique",
+      "title": "颜色方案",
+      "kind": "choice",
+      "default": "App color",
+      "options": [
+        "App color",
+        "Red",
+        "Orange",
+        "Yellow",
+        "Green",
+        "Teal",
+        "Blue",
+        "Purple",
+        "Pink",
+        "Gray",
+        "Black",
+        "White",
+        "Custom"
+      ]
+    },
+    {
+      "key": "couleurUnique",
+      "title": "自定义颜色（如 #007AFF）",
+      "kind": "text",
+      "default": "#007AFF"
+    },
+    {
+      "key": "dock",
+      "title": "在程序坞显示",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "dossiers",
+      "title": "在文件夹显示",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "kind": "note",
+      "title": "短线模式会隐藏所有应用名称，并在有通知的图标下显示短线。程序坞仅支持短线模式。"
+    },
+    {
+      "kind": "note",
+      "title": "作者 YV5B0 · X @YV5B0"
+    }
+  ]
+}

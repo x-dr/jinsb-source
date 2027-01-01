@@ -1,0 +1,69 @@
+{
+  "id": "fr.yv5b0.badges",
+  "name": "ColorBadge 彩色角标",
+  "version": "1.4",
+  "author": "YV5B0",
+  "description": "让通知角标跟随应用配色，也可以统一指定颜色。",
+  "section": "Home Screen",
+  "prefs": [
+    {
+      "key": "unique",
+      "title": "颜色方案",
+      "kind": "choice",
+      "default": "App color",
+      "options": [
+        "App color",
+        "Red",
+        "Orange",
+        "Yellow",
+        "Green",
+        "Teal",
+        "Blue",
+        "Purple",
+        "Pink",
+        "Gray",
+        "Black",
+        "White",
+        "Custom"
+      ]
+    },
+    {
+      "key": "couleurUnique",
+      "title": "自定义颜色（如 #007AFF）",
+      "kind": "text",
+      "default": "#007AFF"
+    },
+    {
+      "key": "lisible",
+      "title": "加深浅色角标",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "autres",
+      "title": "未识别应用的颜色",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "dossiers",
+      "title": "为文件夹着色",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "couleurDossiers",
+      "title": "文件夹颜色（如 #5E6AD2）",
+      "kind": "text",
+      "default": "#5E6AD2"
+    },
+    {
+      "kind": "note",
+      "title": "已内置超过 300 款应用的配色。未识别的应用默认使用红色，可自行更改。"
+    },
+    {
+      "kind": "note",
+      "title": "作者 YV5B0 · X @YV5B0"
+    }
+  ]
+}

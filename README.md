@@ -1,6 +1,6 @@
 # jinsb 插件合集
 
-自用 [jinsb](https://github.com/34306/jinsb) 状态栏与系统插件正式源，收录 **6 个**可按需分别安装的插件：
+自用 [jinsb](https://github.com/34306/jinsb) 状态栏与系统插件正式源，收录 **17 个**可按需分别安装的插件：
 
 | 插件 | ID | 版本 | 分类 | 来源 / 作者 |
 |---|---|---|---|---|
@@ -10,6 +10,17 @@
 | **FaceSkip 免滑解锁** | `com.johndie.faceskip` | `1.0.0` | Lock Screen | Jond_ie（合并自 [Jond-ie/jinsb-repo](https://github.com/Jond-ie/jinsb-repo)） |
 | **PullOver Pro 悬浮多任务** | `com.johndie.pulloverpro` | `1.0.8` | System | c1d3r, Jond_ie（合并自 [Jond-ie/jinsb-repo](https://github.com/Jond-ie/jinsb-repo)） |
 | **Triggr Lite 实体按键增强** | `com.johndie.triggrlite` | `1.0.6` | System | Jond_ie（合并自 [Jond-ie/jinsb-repo](https://github.com/Jond-ie/jinsb-repo)） |
+| **2nd 多语言双行时钟** | `fr.perso.heuredate` | `1.2` | Status Bar | YV5B0 |
+| **BatteryBar 电量指示条** | `fr.yv5b0.barrebatterie` | `1.2` | Home Bar | YV5B0 |
+| **CloseMultitâche 一键清理后台** | `fr.yv5b0.toutfermer` | `1.8` | App Switcher | YV5B0 |
+| **ColorBadge 彩色角标** | `fr.yv5b0.badges` | `1.4` | Home Screen | YV5B0 |
+| **DockBounce 程序坞图标弹跳** | `com.yv5b0.dockbounce` | `1.4` | Dock | YV5B0 |
+| **iPad Dock 平板式程序坞** | `com.yv5b0.ipaddock` | `1.9` | Dock | kolbicz, Banana, YV5B0 |
+| **LabelBadge 通知标签** | `com.yv5b0.labelbadge` | `1.2` | Home Screen | YV5B0 |
+| **Lunajin 多语言锁屏时钟** | `fr.perso.horloge` | `1.3.1` | Lock Screen | YV5B0 |
+| **MiniBar 迷你指示条** | `com.yv5b0.minibar` | `1.1` | Home Bar | YV5B0 |
+| **WeatherTime 天气时钟** | `com.yv5b0.weatherlock` | `1.2.2` | Lock Screen | YV5B0 |
+| **新年快乐 2027 🎆** | `com.yv5b0.bonneannee` | `1.1` | 节日 | YV5B0 |
 
 ## 在 jinsb 中添加正式源
 
@@ -42,6 +53,31 @@ https://raw.githubusercontent.com/x-dr/jinsb-source/main/source.json
 - **FaceSkip (`1.0.0`)**：面容 ID 解锁后直接进入桌面，免上滑；支持在有通知、播放媒体或开启手电筒时保留锁屏。
 - **PullOver Pro (`1.0.8`)**：从屏幕边缘侧栏悬浮手柄快速拉出另一个 App 覆盖在当前应用上方使用（仅全面屏手势条机型）。
 - **Triggr Lite (`1.0.6`)**：为操作按钮、锁屏键与音量键组合绑定自定义动作（快捷打开应用、系统开关、媒体控制、手电筒、Apple Pay 等）。
+
+### 来自 [YV5B0 Repo](https://github.com/DamiienL/YV5B0Repo/tree/8210a77f78f855258ae4ea7cc7d474137c75152b) 的插件
+
+2027-01-02 合并，汉化展示名称、功能描述、设置标题与提示。保留上游 ID、版本、脚本、图标及选项值。
+
+- **2nd 多语言双行时钟**　在状态栏时间下方显示日期，支持 17 种语言。设计参考 34306 的 2nd 和 Lober26 的 2nd Clock Fix。
+- **BatteryBar 电量指示条**　在桌面、应用和锁屏底部常显主屏幕指示条，用填充长度显示剩余电量。
+- **CloseMultitâche 一键清理后台**　在多任务界面添加圆形玻璃质感按钮，一键关闭应用，可设置保留名单。
+- **ColorBadge 彩色角标**　让通知角标跟随应用配色，也可以统一指定颜色。
+- **DockBounce 程序坞图标弹跳**　程序坞中的应用收到新角标时，图标会持续弹跳，直到打开应用或达到指定次数。
+- **iPad Dock 平板式程序坞**　在 iPhone 上使用带最近使用应用的 iPad 风格程序坞，隐藏坞内的资源库入口。移植自 Cyanide-terminus。
+- **LabelBadge 通知标签**　将角标替换为图标下方的彩色文字或短线。灵感来自 NoisyFlake 的 CozyBadges。
+- **Lunajin 多语言锁屏时钟**　在锁屏上显示日期、时间和电量，支持 17 种语言。灵感来自 Skylo 的 Lunajin。
+- **MiniBar 迷你指示条**　缩短或调细屏幕底部的主屏幕指示条，保留原有手势。
+- **WeatherTime 天气时钟**　在锁屏或主屏幕并排显示天气、时间、日期和电量，也可同时显示在两处。支持 17 种语言。
+- **新年快乐 2027 🎆**　显示新年祝福横幅和彩纸飘落动画，可自定义祝福语并重播。
+
+**使用提醒**
+
+- 2nd 多语言版请先关闭原版 2nd 和 2nd Clock Fix。WeatherTime 与 Lunajin 二选一。天气查询会将城市名发送给 [Open-Meteo](https://open-meteo.com/)（CC BY 4.0）。
+- BatteryBar 会遮住 MiniBar。ColorBadge 与 LabelBadge 建议分开启用。
+- iPad Dock 请先关闭 ArcDock 和 ClearDock。启用后资源库分组可能无法打开，关闭后需重启桌面才能恢复原程序坞。
+- **HideBar 隐藏指示条**可分别隐藏锁屏、桌面和应用底部的横条，保留上滑手势。作者 Alaaaya 单独授权上游发布，未包含在本源中。请从 [YV5B0 原源](https://damiienl.github.io/YV5B0Repo/) 获取。
+
+上述 11 个插件中，iPad Dock 由 YV5B0 从 [Cyanide-terminus](https://github.com/kolbicz/Cyanide-terminus) 移植，源自 [Banana](https://github.com/hxhlb/cyanide)，遵循 [AGPL-3.0](tweaks/IPadDock/LICENSE)。其余 10 个遵循 [GPL-3.0](tweaks/LICENSE-GPL-3.0.txt)。对应源码和中文配置见 [tweaks](tweaks/)。
 
 ## 本地测试与构建
 

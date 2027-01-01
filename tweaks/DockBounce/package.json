@@ -1,0 +1,44 @@
+{
+  "id": "com.yv5b0.dockbounce",
+  "name": "DockBounce 程序坞图标弹跳",
+  "version": "1.4",
+  "author": "YV5B0",
+  "description": "程序坞中的应用收到新角标时，图标会持续弹跳，直到打开应用或达到指定次数。",
+  "section": "Dock",
+  "prefs": [
+    {
+      "key": "arret",
+      "title": "停止条件",
+      "kind": "choice",
+      "default": "When opened",
+      "options": [
+        "When opened",
+        "5 bounces",
+        "10 bounces"
+      ]
+    },
+    {
+      "key": "hauteur",
+      "title": "弹跳高度",
+      "kind": "slider",
+      "default": 18,
+      "min": 6,
+      "max": 40,
+      "step": 2
+    },
+    {
+      "key": "essai",
+      "title": "测试动画",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "kind": "note",
+      "title": "打开测试开关后，请在 12 秒内返回主屏幕。可与 iPad Dock 一起使用。"
+    },
+    {
+      "kind": "note",
+      "title": "作者 YV5B0 · X @YV5B0"
+    }
+  ]
+}
