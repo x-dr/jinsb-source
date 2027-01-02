@@ -2,12 +2,12 @@
   "name": "jinsb-source",
   "version": "1.2.4",
   "private": true,
-  "description": "jinsb 插件合集：DuoBar 双卡胶囊、NetHUD 网速对比度及 Jond_ie、YV5B0 社区插件",
+  "description": "jinsb 插件合集：DuoBar 双卡胶囊、NetHUD 网速对比度、0xClip 及 Jond_ie、YV5B0 社区插件",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "test": "node test-charging.cjs && node test-dots.cjs && node test-radio.cjs && node test-nethud.cjs && node tests/BounceIt.test.js && node tests/FaceSkip.test.js && node tests/PullOverPro.test.js && node tests/TriggrLite.test.js",
+    "test": "node test-charging.cjs && node test-dots.cjs && node test-radio.cjs && node test-nethud.cjs && node tests/BounceIt.test.js && node tests/FaceSkip.test.js && node tests/PullOverPro.test.js && node tests/TriggrLite.test.js && node tests/0xClip.test.js",
     "build": "node build-duobar-dual.mjs stable-en.json --force",
     "check": "node build-duobar-dual.mjs stable-en.json --check"
   }

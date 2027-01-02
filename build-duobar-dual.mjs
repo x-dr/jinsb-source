@@ -991,7 +991,7 @@ const community=loadCommunityTweaks();
 const out={
   name:'jinsb 插件合集',
   icon:'icons/source.png',
-  description:'收录 17 个可独立安装的 jinsb 插件，涵盖双卡信号、实时网速、天气时钟、通知角标、程序坞和多任务管理。',
+  description:'收录 18 个可独立安装的 jinsb 插件，涵盖双卡信号、实时网速、剪贴板历史、天气时钟、通知角标、程序坞和多任务管理。',
   packages:[patched,contrast,...community.packages]
 };
 // Maintained here directly. Community icons are copied from tweaks/ below.

@@ -1,0 +1,123 @@
+{
+  "id": "vn.thinh.0xclip",
+  "name": "0xClip 剪贴板历史",
+  "version": "1.2",
+  "author": "Thinh Dao",
+  "description": "保存文字、链接和图片，支持分类、置顶、收藏、编辑和悬浮查看。从键盘向上滑动打开。需要 jinsb 2.4.0+，请开启常驻并关闭内置 ClipLog。历史记录在本机未加密保存。",
+  "section": "System",
+  "prefs": [
+    {
+      "key": "tieng",
+      "title": "面板语言",
+      "kind": "choice",
+      "options": [
+        "跟随系统",
+        "越南语",
+        "英语",
+        "简体中文"
+      ],
+      "default": "跟随系统"
+    },
+    {
+      "key": "mo",
+      "title": "上滑打开面板的位置",
+      "kind": "choice",
+      "options": [
+        "键盘",
+        "屏幕右边缘",
+        "屏幕左边缘"
+      ],
+      "default": "键盘"
+    },
+    {
+      "key": "nut",
+      "title": "允许操作按钮打开面板（RealActionButton 选 ClipLog）",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "chu",
+      "title": "保存文字",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "link",
+      "title": "保存链接",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "anh",
+      "title": "保存图片",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "soMuc",
+      "title": "保留条数（不含置顶和收藏）",
+      "kind": "slider",
+      "min": 20,
+      "max": 500,
+      "step": 10,
+      "default": 200
+    },
+    {
+      "key": "dan",
+      "title": "轻点条目后立即粘贴",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "kieu",
+      "title": "列表样式",
+      "kind": "choice",
+      "options": [
+        "舒适",
+        "紧凑"
+      ],
+      "default": "舒适"
+    },
+    {
+      "key": "coChu",
+      "title": "内容字号",
+      "kind": "slider",
+      "min": 13,
+      "max": 26,
+      "step": 1,
+      "default": 17
+    },
+    {
+      "key": "soDong",
+      "title": "舒适模式下每条最多显示的行数",
+      "kind": "slider",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "default": 3
+    },
+    {
+      "key": "nen",
+      "title": "外观",
+      "kind": "choice",
+      "options": [
+        "跟随系统",
+        "深色",
+        "浅色"
+      ],
+      "default": "跟随系统"
+    },
+    {
+      "kind": "note",
+      "title": "需要 jinsb 2.4.0 或更高版本。开启「Stay without jinsb」，关闭内置 ClipLog，避免一次手势打开两个面板。"
+    },
+    {
+      "kind": "note",
+      "title": "从选定位置向上长滑打开面板，轻点面板外部关闭。长按条目可查看全文、编辑文字或悬浮显示。左滑可删除单条，批量删除仅作用于当前分类并保留置顶项。"
+    },
+    {
+      "kind": "note",
+      "title": "历史记录在本机未加密保存。插件跳过标记为隐藏或临时的内容，未标记的密码和验证码仍可能被保存。关闭插件不会清空记录。iOS 询问粘贴权限时请手动选择。"
+    }
+  ]
+}

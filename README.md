@@ -1,11 +1,12 @@
 # jinsb 插件合集
 
-自用 [jinsb](https://github.com/34306/jinsb) 状态栏与系统插件正式源，收录 **17 个**可按需分别安装的插件：
+自用 [jinsb](https://github.com/34306/jinsb) 状态栏与系统插件正式源，收录 **18 个**可按需分别安装的插件：
 
 | 插件 | ID | 版本 | 分类 | 来源 / 作者 |
 |---|---|---|---|---|
 | **DuoBar 双卡胶囊** | `local.duobar.capsule.dualsim` | `1.2.4` | Status Bar | Lober26（原作） / 非官方修改版 |
 | **NetHUD 网速对比度** | `local.nethud.contrast` | `1.3.2` | Status Bar | x-dr |
+| **0xClip 剪贴板历史** | `vn.thinh.0xclip` | `1.2` | System | Thinh Dao |
 | **Bounce It! 应用回弹** | `com.johndie.bounceit` | `1.0.1` | Home Screen | Jake James, Jond_ie（合并自 [Jond-ie/jinsb-repo](https://github.com/Jond-ie/jinsb-repo)） |
 | **FaceSkip 免滑解锁** | `com.johndie.faceskip` | `1.0.0` | Lock Screen | Jond_ie（合并自 [Jond-ie/jinsb-repo](https://github.com/Jond-ie/jinsb-repo)） |
 | **PullOver Pro 悬浮多任务** | `com.johndie.pulloverpro` | `1.0.8` | System | c1d3r, Jond_ie（合并自 [Jond-ie/jinsb-repo](https://github.com/Jond-ie/jinsb-repo)） |
@@ -41,6 +42,14 @@ https://raw.githubusercontent.com/x-dr/jinsb-source/main/source.json
 - 启用 **DuoBar 双卡胶囊** 前，请先关闭原版 DuoBar Ring 和 DuoBar Capsule。
 
 ## 主要特性
+
+### 0xClip 剪贴板历史
+
+需要 jinsb 2.4.0+。先关闭内置 ClipLog，打开「Stay without jinsb」，启用 0xClip 后执行 Inject。从键盘向上长滑打开面板，也可以改为从屏幕边缘上滑。轻点条目粘贴，长按可查看、编辑文字或悬浮显示。
+
+记录以未加密形式保存在本机，默认保留 200 条普通记录，另有置顶与收藏。未标记的密码、验证码也可能被保存。关闭插件不会清空记录。请在面板中删除敏感内容。
+
+原作 Thinh Dao，来自 [John Herry Repo 的 0xClip 1.2](https://github.com/minhdepzai11200-hash/John-Herry-Repo/blob/4b06820a2f657b70d5649fa9fce8f2c2a161ce7f/packages/vn.thinh.0xclip-1.2-zh.json)，遵循 [GPL-3.0](tweaks/LICENSE-GPL-3.0.txt)。2027-01-02 修改了[中文面板和设置](tweaks/0xClip/)，修复选项匹配，停用时停止处理剪贴板变化，并移除自动确认粘贴权限的逻辑。沿用上游 ID 和版本，已安装其他源同版时可能不会提示更新。
 
 ### 状态栏插件（自维护）
 
@@ -84,7 +93,7 @@ https://raw.githubusercontent.com/x-dr/jinsb-source/main/source.json
 要求 Node.js 20+：
 
 ```bash
-# 运行全部 8 套单元测试
+# 运行全部 9 套单元测试
 npm test
 
 # 基于上游 Lober26 stable-en.json 与 tweaks/* 重新构建 source.json、duobar-dual.json 及 icons/*
