@@ -1,6 +1,6 @@
 // Thinh Dao · GPL-3.0 · Modified 2027-01-02 for x-dr/jinsb-source.
-// Chinese UI and preference compatibility, explicit iOS paste consent, stop reads on disable.
-// 0xClip 1.2 - lịch sử clipboard riêng: chữ, link, ảnh; lọc, ghim, yêu thích, xóa tất cả. GPLv3.
+// Chinese UI and preference compatibility, opt-in iOS paste auto-authorization (zh/en/vi), stop reads on disable.
+// 0xClip 1.2.1 - lịch sử clipboard riêng: chữ, link, ảnh; lọc, ghim, yêu thích, xóa tất cả. GPLv3.
 // Sống trong SpringBoard nên đọc được thứ vừa copy ở mọi app. Cách đọc clipboard, bắt cú vuốt trên bàn phím và gửi Command-V
 // là học theo ClipLog của 34306 (https://github.com/34306/jinsb).
 if (typeof newClass !== "function" || typeof onPost !== "function" || typeof __jinsb === "undefined") throw new Error("0xClip cần jinsb 2.4.0 trở lên, và “Stay without jinsb” phải bật");
@@ -75,9 +75,9 @@ const LINK = /^(?:[a-z][a-z0-9+.-]*:\/\/\S+|www\.\S+\.\S+|(?:[a-z0-9-]+\.)+(?:co
 const laLink = s => s.length < 4000 && LINK.test(s.trim()), coLink = s => /https?:\/\/\S/i.test(s);
 const KIEU = [["com.compuserve.gif", "gif"], ["public.png", "png"], ["public.jpeg", "jpg"], ["public.heic", "heic"], ["org.webmproject.webp", "webp"], ["public.tiff", "tiff"]];
 const hang = cls("NSOperationQueue").alloc().init(); hang.setMaxConcurrentOperationCount_(2);
-let dem = -1, boQua = 0, bat = true, session = 0;
+let dem = -1, boQua = 0, hoiLuc = 0, bat = true, session = 0;
 function doc(sel, arg, xong) {
-  const op = cls("NSInvocationOperation").alloc().initWithTarget_selector_object_(bang(), sel, arg), started = session, lan = dem, het = Date.now() + 120000;
+  const op = cls("NSInvocationOperation").alloc().initWithTarget_selector_object_(bang(), sel, arg), started = session, lan = dem, het = Date.now() + 120000; hoiLuc = Date.now();
   hang.addOperation_(op);
   const ngo = () => after(0.2, () => {
     if (!bat || started !== session) return;
@@ -119,7 +119,7 @@ onPost("com.apple.pasteboard.notify.changed", nghe);
 
 // ---------------- đưa một mục ra và dán ----------------
 function dua(e) {
-  const b = bang(); boQua = Date.now() + 700;
+  const b = bang(); boQua = Date.now() + 700; hoiLuc = Date.now();
   if (!e.file) b.setString_(e.text);
   else {
     const p = duong(e), d = cls("NSData").dataWithContentsOfFile_(p), n = d ? Number(d.length()) : 0; if (!n) throw new Error("mất tệp ảnh " + e.file);
@@ -135,7 +135,7 @@ function phim(ma, xuong) {                                    // một phím c�
   const e = hid ? C("IOHIDEventCreateKeyboardEvent", cf, C("mach_absolute_time"), 7n, BigInt(ma), xuong ? 1n : 0n, 0n) : 0n; if (!e) throw new Error("không tạo được phím");
   C("IOHIDEventSetSenderID", e, 0x8000000817319375n); C("IOHIDEventSystemClientDispatchEvent", hid, e); C("CFRelease", e);
 }
-const dan = () => { let t = 0.02; for (const [ma, xuong] of [[0xE3, true], [0x19, true], [0x19, false], [0xE3, false]]) { after(t, () => thu("dán", () => phim(ma, xuong))); t += 0.04; } };       // Command xuống, V, Command lên
+const dan = () => { hoiLuc = Date.now(); let t = 0.02; for (const [ma, xuong] of [[0xE3, true], [0x19, true], [0x19, false], [0xE3, false]]) { after(t, () => thu("dán", () => phim(ma, xuong))); t += 0.04; } };       // Command xuống, V, Command lên
 
 // ---------------- màu, chữ, hình ----------------
 const mau = (hex, a = 1) => cls("UIColor").colorWithRed_green_blue_alpha_(parseInt(hex.slice(0, 2), 16) / 255, parseInt(hex.slice(2, 4), 16) / 255, parseInt(hex.slice(4, 6), 16) / 255, a);
@@ -457,8 +457,43 @@ function xepCachMo(enabled) {
 
 onPost("com.34306.cliplog.toggle", () => { if (bat && pref("nut")) thu("mở", mo); });
 
+// ---------------- câu hỏi “Cho phép dán” ----------------
+// Câu hỏi do tiến trình "pasted" gửi tới SpringBoard. Chỉ chạy khi người dùng bật công tắc tự động cho phép dán.
+const NUT = ["允许粘贴", "允許貼上", "cho phép dán", "allow paste"];
+const NHA = ["主屏幕", "主畫面", "màn hình chính", "home screen", "springboard", "jinsb"];
+const QUOTES = /[“"«„「]([^“”"«»„「」]+)[”"»“」]/g, HAS_QUOTE = /[“"«„「]/;
+let deNguyen = false;
+const sach = s => s === null || s === undefined ? "" : String(s).normalize("NFC").replace(/\s+/g, " ").trim();
+const tuChoPhep = () => bat && (!!pref("hoi") || !!pref("moiApp"));
+function duoc(de) {                                           // “A” muốn dán từ “B”: có phải việc của 0xClip không, hay là mọi app
+  if (!bat) return false; if (pref("moiApp")) return true; if (!pref("hoi")) return false;
+  const ten = [...sach(de).matchAll(QUOTES)].map(m => m[1].trim().toLowerCase());
+  return ten.length > 1 ? ten.slice(0, 2).some(t => NHA.includes(t)) : Date.now() - hoiLuc < 5000;
+}
+const deCua = item => { for (const k of ["alertHeader", "alertMessage"]) try { const s = item.valueForKey_(k); if (HAS_QUOTE.test(String(s || ""))) return s; } catch (e) { } return ""; };
+hook("SBAlertItemsController", "activateAlertItem:", (self, orig, item) => {
+  const tra = !deNguyen && tuChoPhep() && item && thu("câu hỏi", () => item.isKindOfClass_(cls("SBUserNotificationAlert")) && String(item.valueForKey_("alertSource")) === "pasted" && duoc(deCua(item)) && item.call("respondsToSelector:", "_sendResponseAndCleanUp:"), false);
+  if (!tra) return orig();
+  after(0, () => { if (thu("trả lời", () => { item.call("_sendResponseAndCleanUp:", 1); return true; })) return; deNguyen = true; thu("câu hỏi", () => self.activateAlertItem_(item)); deNguyen = false; });
+});
+const tieuDeHop = hop => { const t = hop.title(), m = hop.message(); return HAS_QUOTE.test(String(t || "")) ? t : (m || t || ""); };
+const nutCho = hop => { if (!tuChoPhep()) return null; const nut = (hop.actions() || []).find(a => NUT.includes(sach(a.title()).toLowerCase())); return nut && duoc(tieuDeHop(hop)) ? nut : null; };
+const manHop = hop => { const p = hop.presentationController(), v = p ? p.containerView() : null; return v || hop.view(); };
+const conDo = hop => !!hop.viewIfLoaded() && !!hop.view().window() && !hop.isBeingDismissed();
+hook("UIAlertController", "viewWillAppear:", (hop, orig) => { orig(); if (tuChoPhep()) thu("hộp hỏi", () => { if (nutCho(hop)) manHop(hop).setAlpha_(0); }); });
+hook("UIAlertController", "viewDidAppear:", (hop, orig) => {
+  orig(); if (!tuChoPhep()) return; const nut = thu("hộp hỏi", () => nutCho(hop)); if (!nut) return;
+  const v = manHop(hop), hien = () => thu("hộp hỏi", () => v.setAlpha_(1)); v.setAlpha_(0);
+  after(0.06, () => {
+    if (!thu("hộp hỏi", () => conDo(hop), false)) return;
+    const xong = thu("bấm Cho phép", () => { for (const [s, ...a] of [["_dismissWithAction:", nut], ["_dismissAnimated:triggeringAction:triggeredByPopoverDimmingView:dismissCompletion:", false, nut, false, null]]) if (hop.call("respondsToSelector:", s)) { hop.call(s, ...a); return true; } return false; }, false);
+    if (!xong) { log("0xClip: không bấm được, hiện lại hộp"); hien(); }
+  });
+  after(2, () => { if (thu("hộp hỏi", () => conDo(hop), false)) hien(); });       // không để một hộp vô hình nằm lại
+});
+
 // ---------------- bật, tắt ----------------
 after(1.5, () => { if (bat && dem < 0) thu("clipboard", () => { dem = bang().changeCount(); }); if (bat) xepCachMo(true); });
 onPrefs(() => { if (bat) xepCachMo(true); if (!cua) return; chonTieng(); if (chonMau()) toMau(); if (noiE) { veNoi(); datNoi(false); } if (dangMo) { datThe(); thoiXoa(); ve(); if (xemE && !dangSua) moXem(xemE); } });
 onSwitch(on => { session++; bat = !!on; if (on) thu("clipboard", () => { dem = bang().changeCount(); }); else { dong(true); dongNoi(); } xepCachMo(bat); });
-log("0xClip 1.2: có", ds.length, "mục, lưu ở", KHO);
+log("0xClip 1.2.1: có", ds.length, "mục, lưu ở", KHO);

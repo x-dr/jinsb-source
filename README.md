@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | **DuoBar 双卡胶囊** | `local.duobar.capsule.dualsim` | `1.2.4` | Status Bar | Lober26（原作） / 非官方修改版 |
 | **NetHUD 网速对比度** | `local.nethud.contrast` | `1.3.2` | Status Bar | x-dr |
-| **0xClip 剪贴板历史** | `vn.thinh.0xclip` | `1.2` | System | Thinh Dao |
+| **0xClip 剪贴板历史** | `vn.thinh.0xclip` | `1.2.1` | System | Thinh Dao |
 | **AppData 应用详情与缓存清理** | `com.johndie.appdata` | `1.1.1` | Home Screen | Jond_ie（合并自 [Jond-ie/jinsb-repo](https://github.com/Jond-ie/jinsb-repo)） |
 | **Bounce It! 应用回弹** | `com.johndie.bounceit` | `1.0.1` | Home Screen | Jake James, Jond_ie（合并自 [Jond-ie/jinsb-repo](https://github.com/Jond-ie/jinsb-repo)） |
 | **CleanLock 简洁锁屏** | `com.johndie.cleanlock` | `1.1.1` | Lock Screen | Jond_ie（合并自 [Jond-ie/jinsb-repo](https://github.com/Jond-ie/jinsb-repo)） |
@@ -62,7 +62,7 @@ https://raw.githubusercontent.com/x-dr/jinsb-source/main/source.json
 
 记录以未加密形式保存在本机，默认保留 200 条普通记录，另有置顶与收藏。未标记的密码、验证码也可能被保存。关闭插件不会清空记录。请在面板中删除敏感内容。
 
-原作 Thinh Dao，来自 [John Herry Repo 的 0xClip 1.2](https://github.com/minhdepzai11200-hash/John-Herry-Repo/blob/4b06820a2f657b70d5649fa9fce8f2c2a161ce7f/packages/vn.thinh.0xclip-1.2-zh.json)，遵循 [GPL-3.0](tweaks/LICENSE-GPL-3.0.txt)。2027-01-02 修改了[中文面板和设置](tweaks/0xClip/)，修复选项匹配，停用时停止处理剪贴板变化，并移除自动确认粘贴权限的逻辑。沿用上游 ID 和版本，已安装其他源同版时可能不会提示更新。
+原作 Thinh Dao，来自 [John Herry Repo 的 0xClip 1.2](https://github.com/minhdepzai11200-hash/John-Herry-Repo/blob/4b06820a2f657b70d5649fa9fce8f2c2a161ce7f/packages/vn.thinh.0xclip-1.2-zh.json)，遵循 [GPL-3.0](tweaks/LICENSE-GPL-3.0.txt)。2027-01-02 发布 `1.2.1` 中文适配版（源码见 [tweaks/0xClip/](tweaks/0xClip/)）：优化中文面板与设置、修复选项匹配、停用时停止处理剪贴板变化，并提供默认关闭的「自动授权粘贴（仅 0xClip）」与「所有其他应用也自动允许粘贴」两项可选开关（支持简繁中文、英文与越南语系统弹窗）。
 
 ### 状态栏插件（自维护）
 
