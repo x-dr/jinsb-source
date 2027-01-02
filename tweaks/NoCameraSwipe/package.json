@@ -1,0 +1,9 @@
+{
+  "id": "com.johndie.nocameraswipe",
+  "name": "No Camera Swipe 禁用锁屏左滑相机",
+  "version": "1.0.0",
+  "author": "Jond_ie",
+  "section": "Lock Screen",
+  "description": "禁止在锁屏界面左滑误触打开相机，锁屏相机快捷按钮仍可正常使用。",
+  "prefs": []
+}

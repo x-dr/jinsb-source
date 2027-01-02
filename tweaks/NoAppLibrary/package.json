@@ -1,0 +1,9 @@
+{
+  "id": "com.johndie.noapplibrary",
+  "name": "No App Library 隐藏 App 资源库",
+  "version": "1.0.0",
+  "author": "Jond_ie",
+  "section": "Home Screen",
+  "description": "移除主屏幕最后一页右侧的 App 资源库页面，无需额外设置。",
+  "prefs": []
+}

@@ -1,0 +1,12 @@
+{
+  "id": "com.johndie.iconshapes",
+  "name": "Icon Shapes 应用图标形状",
+  "version": "1.0.3",
+  "author": "Jond_ie",
+  "section": "Home Screen",
+  "description": "将应用图标裁剪为圆形、超椭圆、曲奇、鹅卵石、水滴、拱形、容器或八边形等 9 种 Android/LineageOS 形状（不影响文件夹和小组件）。",
+  "prefs": [
+    { "key": "shape", "title": "图标形状", "kind": "choice", "default": "Circle", "options": ["Circle", "Squircle", "4-Sided Cookie", "7-Sided Cookie", "Pebble", "Teardrop", "Arch", "Vessel", "Octagon"] },
+    { "key": "edge", "title": "去除液态玻璃边缘（图标会略微缩小）", "kind": "switch", "default": false }
+  ]
+}

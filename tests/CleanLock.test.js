@@ -1,0 +1,36 @@
+// node tests/CleanLock.test.js: buttons, time, date and status bar, each alone, also for a clock made later.
+const assert = require("assert"), { obj, view, load } = require("./fake");
+let w, hidden = null, count = 0, updates = 0, locked = true;
+const v = view("CSQuickActionsView", { refreshSupportedButtons: () => { count++; const [value, on] = w.fixed._hidesButtonsForWidgetControls; hidden = !!(on && value); } });
+const send = (d, ...a) => w.hooks["SBFLockScreenDateView setTimeAlpha:subtitleAlpha:"](d, (...given) => { d.shown = given.length ? given : a; }, ...a);
+const date = () => { const d = view("SBFLockScreenDateView", { "setTimeAlpha:subtitleAlpha:": (...a) => send(d, ...a), _updateLabelAlpha: () => { d.applied = (d.applied || 0) + 1; } }); return d; };
+const d = date(), reasons = new Set(), fake = view("fakeBar");
+const control = obj("SBDashBoardStatusBarController", { "setStatusBarHidden:forReason:": (h, r) => { assert.ok(h !== reasons.has(r), "once each"); h ? reasons.add(r) : reasons.delete(r); } });
+const sheet = obj("sheet", { _updateStatusBar: () => updates++, coverSheetContext: () => obj("context", { statusBarController: () => control }), coverSheetView: () => obj("csv", { fakeStatusBar: () => fake }) });
+w = load("com.johndie.cleanlock", { views: { CSQuickActionsView: [v], SBFLockScreenDateView: [d] }, classes: { SBLockScreenManager: { sharedInstance: () => obj("lsm", { coverSheetViewController: () => sheet, isUILocked: () => locked }) } } });
+w.run(); assert.equal(hidden, true, "the buttons, as in 1.0.1"); assert.deepEqual(d.shown, [1, 1], "nothing else by itself");
+const bar = () => { let given; w.hooks["SBDashBoardStatusBarController setStatusBarAlpha:style:legibilitySettings:"](null, (...a) => { given = a; }, 1, 2, "legibility"); return given; };
+assert.deepEqual(bar(), []);
+w.set("time", true); assert.deepEqual(d.shown, [0, 1]); send(d, 1, 0.5); assert.deepEqual(d.shown, [0, 0.5], "iOS can't bring it back");
+w.set("date", true); assert.deepEqual(d.shown, [0, 0]); w.set("time", false); assert.deepEqual(d.shown, [1, 0]);
+const before = d.applied; w.hooks["SBFLockScreenDateView setProminentDisplayViewController:"](d, () => {}, null); assert.equal(d.applied, before + 1, "the clock is made later");
+const late = date(); w.hooks["CSCoverSheetView setDateView:"](null, () => {}, late); assert.deepEqual(late.shown, [1, 0]);
+const u = updates; w.set("status", true); assert.deepEqual(bar(), [0, 2, "legibility"]); assert.equal(updates, u + 1); locked = false; w.set("status", true); assert.equal(updates, u + 1, "unlocked: left alone");
+w.set("buttons", false); assert.equal(hidden, false); w.set("buttons", true); assert.equal(hidden, true);
+w.turn(false); assert.equal(hidden, false); assert.deepEqual(d.shown, [1, 1]); assert.deepEqual(bar(), []); w.turn(true); assert.equal(hidden, true); assert.deepEqual(d.shown, [1, 0]);
+const appear = w.hooks["CSQuickActionsViewController viewWillAppear:"]; let orig = 0; count = 0;
+appear(obj("controller", { quickActionsViewIfLoaded: () => v }), () => orig++, true); assert.deepEqual([orig, count], [1, 1]);
+appear(obj("controller", { quickActionsViewIfLoaded: () => null }), () => orig++, true); assert.deepEqual([orig, count], [2, 1]);
+// from locking to unlocking the bar stays hidden, in every order of events, and never in an app
+w.set("time", false);
+const S = "CSCoverSheetViewController ", state = n => { locked = n !== 0; w.hooks["SBLockStateAggregator _updateLockState"](obj("agg", { lockState: () => n }), () => {}); };
+const comeback = () => w.hooks[S + "updateStatusBarForLockScreenComeback"](sheet, () => assert.equal(reasons.size, locked ? 1 : 0, "hidden before iOS brings it"));
+const teardown = () => w.hooks[S + "updateStatusBarForLockScreenTeardown"](sheet, () => assert.equal(reasons.size, 0, "back before iOS leaves"));
+assert.equal(reasons.size, 0, "unlocked"); state(3); assert.equal(reasons.size, 1); comeback(); state(1); assert.equal(reasons.size, 1, "Face ID, still on the Lock Screen");
+fake.state.hidden = false; w.hooks[S + "_setFakeStatusBarEnabled:"](sheet, () => {}, true); assert.equal(fake.state.hidden, true, "the stand-in on waking");
+teardown(); comeback(); assert.equal(reasons.size, 1, "a swipe let go"); teardown(); state(0); assert.equal(reasons.size, 0);
+comeback(); assert.equal(reasons.size, 0, "Notification Center"); state(1); state(0); assert.equal(reasons.size, 0, "without a teardown");
+state(3); w.set("status", false); assert.equal(reasons.size, 0); assert.equal(fake.state.hidden, false); w.set("status", true); assert.equal(reasons.size, 1);
+w.turn(false); assert.equal(reasons.size, 0); assert.equal(fake.state.hidden, false); state(3); assert.equal(reasons.size, 0, "off"); w.turn(true); state(0); assert.equal(reasons.size, 0);
+assert.ok(!w.logs.some(l => /status bar/.test(l)), w.logs.join());
+console.log("CleanLock passed");

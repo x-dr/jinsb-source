@@ -1,0 +1,9 @@
+{
+  "id": "com.johndie.nodockbackground",
+  "name": "No Dock Background 隐藏程序坞背景",
+  "version": "1.0.0",
+  "author": "Jond_ie",
+  "section": "Home Screen",
+  "description": "移除桌面程序坞后方的毛玻璃底板，保留图标原有位置；兼容 Floating Dock。",
+  "prefs": []
+}

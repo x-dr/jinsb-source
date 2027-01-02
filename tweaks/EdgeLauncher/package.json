@@ -1,0 +1,54 @@
+{
+  "id": "com.johndie.edgelauncher",
+  "name": "Edge Launcher 侧边启动器",
+  "version": "1.1.1",
+  "author": "Jond_ie",
+  "section": "Apps",
+  "description": "在桌面或任意应用内通过屏幕边缘悬浮手柄快速启动应用，按住滑动松手即可打开，支持程序坞、最近应用与字母索引。灵感来自 Jonathan Winger-Lang 的 InstaLauncher。",
+  "prefs": [
+    {
+      "key": "side",
+      "title": "手柄位置（Left 左侧 / Right 右侧）",
+      "kind": "choice",
+      "default": "Left",
+      "options": [
+        "Left",
+        "Right"
+      ]
+    },
+    {
+      "title": "上下拖动悬浮手柄可调整高度，轻点手柄可固定展开启动器。",
+      "kind": "note"
+    },
+    {
+      "key": "handle",
+      "title": "显示悬浮手柄",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "dock",
+      "title": "显示程序坞应用",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "recents",
+      "title": "显示最近使用应用",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "shrink",
+      "title": "闲置时自动收窄手柄",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "haptics",
+      "title": "触感反馈",
+      "kind": "switch",
+      "default": true
+    }
+  ]
+}

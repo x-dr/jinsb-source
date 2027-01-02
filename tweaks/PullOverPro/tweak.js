@@ -5,7 +5,7 @@
 // closed (only the handle on screen) and open. Every message to SpringBoard takes about a millisecond, so a drag
 // sends as few as it can.
 
-const VERSION = "1.0.8";
+const VERSION = "1.1.2";
 const MARGIN = 50;                          // what stays visible of the screen beside an open app
 const HANDLE = [80, 34];                    // its last 30 points are off the edge
 const ROW = HANDLE[1];                      // QuickSwitch: one app
@@ -21,7 +21,8 @@ const left = () => !!pref("leftHanded");
 
 let ui = null;                              // the views, the window and the target of the gestures
 let state = null;                           // NSUserDefaults: the pinned app and the height of the handle
-let W = 0, H = 0, handleY = 0;
+let W = 0, H = 0, handleY = 0, shownY = 0;    // where the handle belongs, and where it is while a keyboard is up
+let keyTop = null;                          // the top edge of the keyboard on screen
 let pinned = null, frontApp = null;         // frontApp: null on the Home Screen, or not known yet
 let open = false, landscape = false, nubbed = false, on = true;
 let menu = null;                            // QuickSwitch: { view, rows, apps, x, y, row, icon, over }
@@ -205,14 +206,15 @@ function move(progress) {                   // 0 closed, 1 open
   ui.slider.call("setTransform:", [1, 0, 0, 1, left() ? x : -x, 0]);
   ui.backdrop.call("setAlpha:", progress);
 }
-function setNubbed(nub) {                   // idle, or pushed outwards: only the edge of the handle stays
+function setNubbed(nub, idle) {             // idle, or pushed outwards: only the edge of the handle stays
   if (nubbed === nub) return;
   nubbed = nub;
+  if (!idle) state.call("setObject:forKey:", nub, "nubbed");
   animate(0.3, 0, shapeHandle);
 }
 function startIdle() {
   const id = ++idleId;
-  if (pref("autoNub")) after(Number(pref("autoNubTime")) || 5, () => { if (id === idleId && on && !open && !menu) setNubbed(true); });
+  if (pref("autoNub")) after(Number(pref("autoNubTime")) || 5, () => { if (id === idleId && on && !open && !menu) setNubbed(true, true); });
 }
 function show() {
   if (!pinned) return;
@@ -234,6 +236,7 @@ function close() {
     if (open || id !== openId) return;
     stopHosting();
     ui.spinner.stopAnimating();
+    settle();
   });
   startIdle();
 }
@@ -256,8 +259,27 @@ function each(list, fn) {
   if (Array.isArray(list)) list.forEach(fn);
   else if (list) for (let i = 0, n = list.count(); i < n; i++) fn(list.call("objectAtIndex:", i));
 }
+// Favorites are names as on the Home Screen, or bundle identifiers.
+let favorites = null;
+function readFavorites() {
+  const wanted = String(pref("favorites") || "").split(",").map(s => s.trim()).filter(Boolean), found = new Set(), missing = [];
+  let names = null, ids = null;
+  for (const text of wanted) {
+    if (/^[\w-]+(\.[\w-]+)+$/.test(text)) { found.add(text); continue; }
+    if (!names) {
+      const all = shared("SBApplicationController"), get = key => all.call("valueForKeyPath:", "allInstalledApplications." + key);
+      ids = get("bundleIdentifier"); names = get("displayName");
+      if (!Array.isArray(ids) || !Array.isArray(names) || ids.length !== names.length) { ids = []; names = []; }
+      names = names.map(n => typeof n === "string" ? n.toLowerCase() : "");
+    }
+    const at = names.indexOf(text.toLowerCase());
+    if (at < 0) missing.push(text); else found.add(ids[at]);
+  }
+  if (missing.length) log("PullOver Pro: no app called", missing.join(", "));
+  return [...found];
+}
 function quickSwitchApps() {
-  if (pref("style") === "Favorites") return [...new Set(String(pref("favorites") || "").split(",").map(s => s.trim()).filter(Boolean))];
+  if (pref("style") === "Favorites") return favorites = favorites || readFavorites();
   const apps = new Set(), count = Number(pref("recentApps")) || 5;
   each(shared("SBMainSwitcherControllerCoordinator").recentAppLayouts(), layout => {
     if (apps.size >= count) return;
@@ -276,9 +298,9 @@ function showMenu() {
   if (!apps.length) return;
   idleId++;
   setNubbed(false);
-  const height = apps.length * ROW, up = handleY + height > H;          // no room below: grow upwards
+  const height = apps.length * ROW, up = shownY + height > H;          // no room below: grow upwards
   if (up) apps.reverse();
-  const y = up ? handleY + ROW - height : handleY, x = left() ? travel() - 30 : 0;
+  const y = up ? shownY + ROW - height : shownY, x = left() ? travel() - 30 : 0;
   const view = make("UIView").call("initWithFrame:", [x, y, HANDLE[0], height]);
   view.setBackgroundColor_(color("secondarySystemBackgroundColor"));
   shadow(view);
@@ -351,7 +373,7 @@ function endMenu() {
   if (menu.icon) dropIcon();
   const view = menu.view; menu = null;
   animate(0.3, 0, () => { [view, ui.box, ui.hint].forEach(v => v.call("setAlpha:", 0)); if (!open) ui.backdrop.call("setAlpha:", 0); });
-  after(0.32, () => view.removeFromSuperview());
+  after(0.32, () => { view.removeFromSuperview(); settle(); });
 }
 function letGo() {
   const app = menu.apps[menu.row], carried = !!menu.icon, over = menu.over;
@@ -369,9 +391,39 @@ function letGo() {
 function placeHandle(y) {
   const height = H * travel() / W;
   handleY = clamp(y, (H - height) / 2, (H + height) / 2 - HANDLE[1]);
+  shownY = placeFor(handleY);
   const l = left(), x = (l ? travel() - 30 : 0) + (nubbed ? (l ? -40 : 40) : 0);
-  ui.handle.call("setFrame:", [x, handleY, HANDLE[0], HANDLE[1]]);
+  ui.handle.call("setFrame:", [x, shownY, HANDLE[0], HANDLE[1]]);
 }
+// Above the keyboard while there is one. The handle's own place stays as it is, and it goes back there after.
+const ABOVE = 10;
+const placeFor = y => keyTop === null || !pref("aboveKeyboard") ? y : Math.max(60, Math.min(y, keyTop - HANDLE[1] - ABOVE));
+function settle() {
+  if (!ui || open || menu || drag || placeFor(handleY) === shownY) return;
+  animate(0.25, 2, () => placeHandle(handleY));
+}
+// The keyboard arbiter runs in SpringBoard and is told about the keyboard of every app. The app switcher gets a frame for
+// some of them too. A keyboard that floats or has only its bar left is nothing to avoid.
+const heard = {};
+function keyboardAt(source, up, frame) {
+  const [, , w, h] = frame || [0, 0, 0, 0];
+  if (!heard[source]) { heard[source] = true; log("PullOver Pro: keyboard from the", source + ",", up ? "up" : "down", (frame || []).map(Math.round).join(" ")); }
+  if (!ui || !on || !pref("aboveKeyboard")) return;
+  keyTop = up && !landscape && w >= W - 1 && h > 100 && h < H - 100 ? H - h : null;
+  settle();
+}
+hook("_UIKeyboardArbiterClientInputDestination", "_didHandleKeyboardClientChange:shouldConsiderSnapshottingKeyboard:isLocalEvent:", (self, orig, info) => {
+  const handled = orig();
+  try { if (info) keyboardAt("arbiter", !!info.keyboardOnScreen() && !info.isFloating(), info.keyboardPosition()); } catch (e) { log("PullOver Pro: keyboard", String(e)); }
+  return handled;
+});
+hook("SBFluidSwitcherViewController", "_handleKeyboardFrameWillChange:", (self, orig, note) => {
+  orig();
+  try {
+    const value = note.call("valueForKeyPath:", "userInfo.UIKeyboardFrameEndUserInfoKey"), frame = !value || Array.isArray(value) ? value : value.CGRectValue();
+    if (frame) keyboardAt("switcher", frame[1] < H - 100 && frame[1] + frame[3] >= H - 1, frame);
+  } catch (e) { log("PullOver Pro: keyboard", String(e)); }
+});
 function shapeHandle() {                    // for this side and state
   const l = left(), inset = nubbed ? 5 : 14;
   placeHandle(handleY);
@@ -394,7 +446,7 @@ function layout() {                         // sizes and sides, again when a set
   ui.symbol.call("setFrame:", [travel() / 2 - 60, height / 2 - 120, 120, 120]);
   ui.message.call("setFrame:", [16, height / 2 + 20, travel() - 32, 80]);
   ui.blur.setEffect_(cls("UIBlurEffect").call("effectWithStyle:", pref("darkHandle") ? 2 : 4));     // dark, regular
-  nubbed = false;
+  nubbed = !!Number(state.call("objectForKey:", "nubbed") || 0);
   shapeHandle();
 }
 const locked = () => shared("SBLockScreenManager").isUILocked();
@@ -402,6 +454,7 @@ function updateVisibility(isLocked) {
   if (!ui) return;
   const hide = !on || isLocked || (landscape && !!pref("hideInLandscape"));
   if (hide && (open || menu)) close();
+  if (hide && keyTop !== null) { keyTop = null; placeHandle(handleY); }
   if (ui.hidden !== hide) { ui.hidden = hide; ui.window.setHidden_(hide); }
 }
 // Where a QuickSwitch app is dropped to open it full screen. The box is a picture because Core Graphics colors and
@@ -529,7 +582,7 @@ function panned(recognizer) {
     const sideways = open || Math.abs(speed[0]) > Math.abs(speed[1]);
     idleId++;
     endMenu();
-    drag = { sideways, y: handleY };
+    drag = { sideways, y: shownY };
     return true;
   }
   const ended = step === 3, cancelled = step > 3;
@@ -567,8 +620,11 @@ hook("SBWallpaperController", "activeInterfaceOrientationDidChangeToOrientation:
 hook("SBFluidSwitcherViewController", "layoutStateTransitionCoordinator:transitionDidBeginWithTransitionContext:", (self, orig, coordinator, context) => {
   orig();
   if (!open || !pref("closeOnHome")) return;
-  const to = context.toLayoutState();
-  if (has(to, "unlockedEnvironmentMode") && to.unlockedEnvironmentMode() === 1) close();
+  const mode = state => has(state, "unlockedEnvironmentMode") ? state.unlockedEnvironmentMode() : 0;
+  const to = mode(context.toLayoutState());
+  if (to === 1) return close();
+  const from = mode(context.fromLayoutState());
+  if (from > 1 && to > 1 && from !== to) close();             // between an app and the App Switcher
 });
 hook("SpringBoard", "frontDisplayDidChange:", (self, orig, display) => {
   orig();
@@ -583,7 +639,7 @@ hook("SBControlCenterController", "_willPresent", (self, orig) => { if (open || 
 hook("SBCoverSheetPresentationManager", "_prepareForPresentationTransitionForUserGesture:", (self, orig) => { if (open || menu) close(); orig(); });
 hook("SBApplication", "_didExitWithContext:", (self, orig) => { orig(); if (open && hosted && self.bundleIdentifier() === pinned) close(); });
 
-function refresh() { if (!ui) return; closeNow(); layout(); updateVisibility(locked()); if (on) startIdle(); }
+function refresh() { if (!ui) return; favorites = null; closeNow(); layout(); updateVisibility(locked()); if (on) startIdle(); }
 onPrefs(refresh);
 onSwitch(value => { on = !!value; refresh(); });
 after(1, build);

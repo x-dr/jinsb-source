@@ -1,0 +1,9 @@
+{
+  "id": "com.yv5b0.colorbattery",
+  "name": "ColorBattery 彩色电池",
+  "version": "1.0",
+  "author": "YV5B0",
+  "section": "Status Bar",
+  "description": "按电量百分比自动为状态栏电池着色（大于 50% 绿色、21%–50% 橙色、20% 及以下红色），充电与低电量模式保留系统原色。无需设置。",
+  "prefs": []
+}

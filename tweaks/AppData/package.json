@@ -1,0 +1,12 @@
+{
+  "id": "com.johndie.appdata",
+  "name": "AppData 应用详情与缓存清理",
+  "version": "1.1.1",
+  "author": "Jond_ie",
+  "section": "Home Screen",
+  "description": "长按或上滑应用图标即可查看版本、Bundle ID、数据与应用目录路径，支持修改角标、清理缓存或直达设置与 App Store。灵感来自 Fouad Raheb 的 AppData。",
+  "prefs": [
+    { "key": "swipe", "title": "上滑应用图标触发", "kind": "switch", "default": true },
+    { "key": "menu", "title": "在图标长按菜单中显示", "kind": "switch", "default": true }
+  ]
+}

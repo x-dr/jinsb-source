@@ -1,0 +1,9 @@
+{
+  "id": "com.johndie.taptolock",
+  "name": "Tap to Lock 双击桌面锁屏",
+  "version": "1.0.0",
+  "author": "Jond_ie",
+  "section": "Home Screen",
+  "description": "在主屏幕空白处双击即可快速锁定屏幕，无需额外设置。",
+  "prefs": []
+}

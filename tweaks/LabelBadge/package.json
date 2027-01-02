@@ -1,9 +1,9 @@
 {
   "id": "com.yv5b0.labelbadge",
   "name": "LabelBadge 通知标签",
-  "version": "1.2",
+  "version": "1.4",
   "author": "YV5B0",
-  "description": "将角标替换为图标下方的彩色文字或短线。灵感来自 NoisyFlake 的 CozyBadges。",
+  "description": "将角标替换为图标下方的彩色文字（如“3 messages”）、无应用名短线，或应用名称旁的彩色圆点。灵感来自 NoisyFlake 的 CozyBadges。",
   "section": "Home Screen",
   "prefs": [
     {
@@ -13,7 +13,8 @@
       "default": "Label",
       "options": [
         "Label",
-        "Bar"
+        "Bar",
+        "Dot"
       ]
     },
     {
@@ -29,7 +30,7 @@
     },
     {
       "key": "taille",
-      "title": "短线大小（%）",
+      "title": "短线与圆点大小（%）",
       "kind": "slider",
       "default": 100,
       "min": 50,
@@ -77,7 +78,7 @@
     },
     {
       "kind": "note",
-      "title": "短线模式会隐藏所有应用名称，并在有通知的图标下显示短线。程序坞仅支持短线模式。"
+      "title": "短线（Bar）模式会隐藏所有应用名称；圆点（Dot）模式保留名称并在有通知的应用名旁显示彩色圆点。程序坞开关仅对短线模式生效。"
     },
     {
       "kind": "note",

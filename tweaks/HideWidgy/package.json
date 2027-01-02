@@ -1,0 +1,9 @@
+{
+  "id": "com.yv5b0.hidewidgy",
+  "name": "HideWidgy 隐藏 Widgy 名称",
+  "version": "1.0",
+  "author": "YV5B0",
+  "section": "Home Screen",
+  "description": "仅隐藏桌面 Widgy 小组件下方的名称标签，保留其他小组件、应用和文件夹名称。无需设置。",
+  "prefs": []
+}

@@ -1,0 +1,9 @@
+{
+  "id": "com.johndie.nohomebar",
+  "name": "No Home Bar 隐藏底部横条",
+  "version": "1.1.0",
+  "author": "Jond_ie",
+  "section": "Home Screen",
+  "description": "隐藏应用内和锁屏底部的手势指示条，上滑手势照常可用。关闭 jinsb 后已隐藏的横条可能持续到下次注销。",
+  "prefs": []
+}

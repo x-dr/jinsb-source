@@ -1,0 +1,12 @@
+{
+  "id": "com.johndie.dotbadges",
+  "name": "dotto+ 彩色圆点角标",
+  "version": "1.2.0",
+  "author": "Jond_ie",
+  "section": "Home Screen",
+  "description": "将应用和文件夹角标数字替换为极简圆点，自动匹配图标配色或自定义颜色，支持调整圆点大小。原作 ConorTheDev、Mirac。",
+  "prefs": [
+    { "key": "colour", "title": "圆点颜色（Adaptive 自动匹配图标色）", "kind": "choice", "default": "Adaptive", "options": ["Adaptive", "Red", "Orange", "Yellow", "Green", "Teal", "Blue", "Purple", "Pink", "White"] },
+    { "key": "size", "title": "圆点大小", "kind": "slider", "default": 12, "min": 6, "max": 20, "step": 1 }
+  ]
+}

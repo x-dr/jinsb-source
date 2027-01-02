@@ -1,11 +1,29 @@
 {
   "id": "com.yv5b0.weatherlock",
   "name": "WeatherTime 天气时钟",
-  "version": "1.2.2",
+  "version": "2.0.2",
   "author": "YV5B0",
-  "description": "在锁屏或主屏幕并排显示天气、时间、日期和电量，也可同时显示在两处。支持 17 种语言。",
+  "description": "在锁屏和主屏幕自由排版显示时间（含指针时钟）、日期、天气、电量、月相与自定义文案，支持在线可视化编辑器生成布局代码与视差效果，内置 17 种语言。",
   "section": "Lock Screen",
   "prefs": [
+    {
+      "key": "editeur",
+      "title": "打开在线布局编辑器（轻点开关）",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "plan",
+      "title": "布局代码",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "ville",
+      "title": "城市",
+      "kind": "text",
+      "default": ""
+    },
     {
       "key": "ou",
       "title": "显示位置",
@@ -18,10 +36,14 @@
       ]
     },
     {
-      "key": "ville",
-      "title": "城市",
-      "kind": "text",
-      "default": ""
+      "key": "pages",
+      "title": "主屏幕显示页面",
+      "kind": "choice",
+      "default": "First page",
+      "options": [
+        "First page",
+        "All pages"
+      ]
     },
     {
       "key": "unite",
@@ -61,73 +83,10 @@
       ]
     },
     {
-      "key": "inverser",
-      "title": "天气显示在右侧",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "voirBatterie",
-      "title": "显示电量",
+      "key": "profondeur",
+      "title": "视差效果",
       "kind": "switch",
       "default": true
-    },
-    {
-      "key": "ronde",
-      "title": "圆体字",
-      "kind": "switch",
-      "default": true
-    },
-    {
-      "key": "tailleGrand",
-      "title": "时间字号",
-      "kind": "slider",
-      "default": 50,
-      "min": 30,
-      "max": 70,
-      "step": 1
-    },
-    {
-      "key": "taillePetit",
-      "title": "文字字号",
-      "kind": "slider",
-      "default": 18,
-      "min": 12,
-      "max": 26,
-      "step": 1
-    },
-    {
-      "key": "haut",
-      "title": "锁屏垂直偏移",
-      "kind": "slider",
-      "default": 0,
-      "min": -40,
-      "max": 300,
-      "step": 1
-    },
-    {
-      "key": "hautAccueil",
-      "title": "主屏幕垂直偏移",
-      "kind": "slider",
-      "default": 0,
-      "min": -20,
-      "max": 640,
-      "step": 5
-    },
-    {
-      "key": "marge",
-      "title": "侧边距",
-      "kind": "slider",
-      "default": 36,
-      "min": 8,
-      "max": 70,
-      "step": 1
-    },
-    {
-      "key": "couleur",
-      "title": "颜色（如 #FFFFFF）",
-      "kind": "text",
-      "default": "#FFFFFF"
     },
     {
       "key": "apercu",
@@ -137,7 +96,7 @@
     },
     {
       "kind": "note",
-      "title": "请在主屏幕第一页的图标下方留出空间。城市名会发送到 Open-Meteo.com 查询天气。请勿与 Lunajin 同时启用。"
+      "title": "使用步骤：1. 填写城市；2. 轻点「打开在线布局编辑器」；3. 拖放排版并点击 Copy；4. 返回粘贴到「布局代码」。编辑器地址：damiienl.github.io/YV5B0Repo/weathertime\n\n在主屏幕显示于图标下方，请留出空白区域。城市名仅发送给 Open-Meteo.com 查询天气。请勿与 Lunajin 同时启用。"
     },
     {
       "kind": "note",

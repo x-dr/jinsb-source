@@ -1,0 +1,14 @@
+{
+  "id": "com.johndie.cleanlock",
+  "name": "CleanLock 简洁锁屏",
+  "version": "1.1.1",
+  "author": "Jond_ie",
+  "section": "Lock Screen",
+  "description": "按需隐藏锁屏上的手电筒和相机按钮、时间、日期或状态栏，每一项都可独立开关。",
+  "prefs": [
+    { "key": "buttons", "title": "隐藏手电筒与相机按钮", "kind": "switch", "default": true },
+    { "key": "time", "title": "隐藏时间", "kind": "switch", "default": false },
+    { "key": "date", "title": "隐藏日期", "kind": "switch", "default": false },
+    { "key": "status", "title": "隐藏状态栏", "kind": "switch", "default": false }
+  ]
+}

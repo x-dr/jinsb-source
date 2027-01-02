@@ -7,7 +7,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node test-charging.cjs && node test-dots.cjs && node test-radio.cjs && node test-nethud.cjs && node tests/BounceIt.test.js && node tests/FaceSkip.test.js && node tests/PullOverPro.test.js && node tests/TriggrLite.test.js && node tests/0xClip.test.js",
+    "test": "node test-charging.cjs && node test-dots.cjs && node test-radio.cjs && node test-nethud.cjs && node -e \"const fs=require('node:fs'),cp=require('node:child_process');for(const f of fs.readdirSync('tests').filter(x=>x.endsWith('.test.js')).sort()){cp.execFileSync(process.execPath,['tests/'+f],{stdio:'inherit'});}\"",
     "build": "node build-duobar-dual.mjs stable-en.json --force",
     "check": "node build-duobar-dual.mjs stable-en.json --check"
   }

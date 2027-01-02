@@ -1,0 +1,14 @@
+{
+  "id": "com.johndie.floatingdock",
+  "name": "Floating Dock 悬浮程序坞",
+  "version": "1.1.0",
+  "author": "Jond_ie",
+  "section": "Home Screen",
+  "description": "为桌面程序坞带来 iPad 风格布局：最多容纳 6 个固定应用，右侧可显示分隔线、最近应用与 App 资源库（仅桌面生效）。灵感来自 nahtedetihw 的 FloatingDockXVI。",
+  "prefs": [
+    { "key": "icons", "title": "程序坞最多固定应用数", "kind": "slider", "default": 5, "min": 4, "max": 6, "step": 1 },
+    { "key": "recents", "title": "最近使用应用数量", "kind": "slider", "default": 2, "min": 0, "max": 3, "step": 1 },
+    { "key": "library", "title": "显示 App 资源库", "kind": "switch", "default": true },
+    { "key": "divider", "title": "显示分隔线", "kind": "switch", "default": true }
+  ]
+}
